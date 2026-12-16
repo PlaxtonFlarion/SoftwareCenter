@@ -228,6 +228,13 @@ HTTP 客户端的同步构造（包括 TLS 证书与代理初始化）由 `proto
 线上 `event_seq` 在 `cid + sid` 范围内跨 Turn 单调。客户端只在完整处理后推进确认游标，并以
 `turn.completed` 作为唯一逻辑终态。其 `status` 区分 completed、interrupted、failed 和
 cancelled；服务端内部存储标志不得成为第二个公开终态。
+收到 `status=failed` 后，失败视图使用 `turn.failed` 标题并展示服务端错误说明。
+实时事件与终态快照共用 `error_details` 校验。仅失败终态可声明非空详情，分类写入
+`RunResult.error_code`，来源、供应商错误码、HTTP 状态和重试建议写入 `RunResult.error_details`。
+历史事件缺省详情时保留错误文本，不解析文案或自动重新执行工具。
+解析 `turn.retrying` 时必须提供 `max_attempts`，有限上限须覆盖当前尝试序号。
+只有 `error.retry_kind=connection` 且 `error.retryable=true` 的连接恢复允许上限为显式
+`null`。恢复期间继续消费同一事件流，后续有限重试按各自的上限校验。
 
 ## Item 与前端展示
 
