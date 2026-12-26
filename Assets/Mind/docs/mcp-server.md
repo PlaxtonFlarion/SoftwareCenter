@@ -4,11 +4,11 @@
 
 这里的 **host** 指发起调用的应用；Mind 是被它启动和调用的服务。若你的目标是让 Mind 调用别人的工具，应看[外部 MCP 管理](cli-usage.md#外部-mcp-管理)，两种连接方向不同。
 
-**开始之前**：确认 `mind --help` 可运行、模型已配置，且 host 可以找到 `mind` 可执行文件。先按[通用配置](#通用配置)注册服务，再从 host 调用 `mind_exec`；单独在终端启动服务只会等待协议输入，不会出现普通聊天界面。
+**开始之前**：确认 `mind --help` 可运行、模型已配置，且 host 可以找到 `mind` 可执行文件。先按[通用配置](#通用配置)注册服务，再从 host 调用 `agent_execute`；单独在终端启动服务只会等待协议输入，不会出现普通聊天界面。
 
 ## 工具
 
-服务提供一个工具：`mind_exec`。
+服务提供一个工具：`agent_execute`。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -33,7 +33,7 @@
 
 先确认返回 `status`，再读取 `assistant_text`；失败时检查 `error` 和 `exit_code`。继续对话需要同时保留 `session_id` 与对应工作目录。需要修改文件时，应在调用前明确选择写入权限，不能依赖只读调用自动升级。
 
-同一服务进程内的调用会串行执行，避免共享 workspace、conversation 和工具运行时发生竞争。MCP host 发送标准 `notifications/cancelled` 后，取消会沿当前 `mind_exec` 协程传播到底层模型和工具调用，并释放串行调用锁。服务端超时会取消同一条执行链，返回 `status=failed` 和超时原因；客户端主动取消时按照 MCP 规范不再返回重复结果。
+同一服务进程内的调用会串行执行，避免共享 workspace、conversation 和工具运行时发生竞争。MCP host 发送标准 `notifications/cancelled` 后，取消会沿当前 `agent_execute` 协程传播到底层模型和工具调用，并释放串行调用锁。服务端超时会取消同一条执行链，返回 `status=failed` 和超时原因；客户端主动取消时按照 MCP 规范不再返回重复结果。
 
 ## Codex 配置
 
@@ -76,7 +76,7 @@ codex mcp add mind -- python "<REPO_ROOT>/mind.py" mcp-server
 1. 解析源码或打包入口的 `schematic/supports` 路径。
 2. 读取 `~/.mind/config.toml`。
 3. 接入 Mind native tools 和已启用的外部 MCP。
-4. 等待 MCP host 调用 `mind_exec`，并处理请求取消、超时和可选会话续接。
+4. 等待 MCP host 调用 `agent_execute`，并处理请求取消、超时和可选会话续接。
 
 MCP host 断开后，服务会关闭外部 MCP、native coding runtime 和运行报告。服务不会自动启动 Helix，也不提供远程 HTTP transport。
 

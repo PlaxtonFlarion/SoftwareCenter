@@ -43,8 +43,14 @@ Server contract + protocol/schema + protocol/client
 - replay、gap 和传输重试期间正文上屏或关闭时补刷正文，保持恢复活动投影；追平后按当前正文状态交还活动区。
 
 ## 执行边界
+
+跨仓验收由 AppServer 仓库的 `python -m tests.support.processes.interop` 启动。
+`--client-root` 指向本仓库，`--python` 指向本仓库已装依赖的虚拟环境解释器。
+客户端入口 `tests.manual.runtime_interop` 只连接服务端创建的回环端口，使用隔离的签名配置与一次性媒体票据。
+运行前按服务端 `docs/TESTING.md` 配置两个测试数据库连接。
+
 - `exec` 和交互会话共用统一模型轮次、工具生命周期和请求协议
-- `agent` 是订阅入口，负责 `/agents/open`、`/agents/ws`、恢复链路和远端任务映射
+- `agent` 是订阅入口，负责 `/v1/agents/open`、`/v1/agents/ws`、恢复链路和远端任务映射
 - Helix 是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
 - 工具过滤策略保留独立过滤模式，调用来源确定前不得复用为应用运行模式
 

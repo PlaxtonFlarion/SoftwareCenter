@@ -256,7 +256,7 @@ Mind or AppServer application
 
 AppServer 是线上 Agent Event 的 Authority。持久事件日志是事实来源；Redis、消息通知和进程内
 EventHub 只承担加速与唤醒，不能覆盖持久事实。
-Mind 本地的协议校验失败和观察不确定性只产生本地错误投影与诊断，不经 `/events-ingest` 写成
+Mind 本地的协议校验失败和观察不确定性只产生本地错误投影与诊断，不经 `/v1/events/ingest` 写成
 远端 `turn.reconciliation_required` 或 Turn 失败事实。
 
 `event_seq` 属于 `cid + sid` 范围，不是 Turn 内局部序号。Mind 观察单个 Turn 时可能看不到同一

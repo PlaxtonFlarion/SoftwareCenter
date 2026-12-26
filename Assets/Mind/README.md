@@ -41,6 +41,9 @@ Mind 默认不依赖 Helix。设备控制、协议验证、媒体处理和性能
 
 ### 安装入口
 
+连接运行时服务前请按[部署配置](docs/agent-mode.md#部署配置)设置 `RUNTIME_SERVICE_DOMAIN` 和
+`RUNTIME_SERVICE_SECRET`。使用设备订阅时还需配置 `AGENT_CLIENT_TOKEN`。
+
 可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @craftline/mind`。安装后确认命令可用：
 
 ```shell
@@ -123,7 +126,7 @@ CLI / TUI / stdio MCP / Subscription
 | 远端订阅 | `mind agent listen` | 监听服务端下发任务 |
 | 环境诊断 | `mind doctor` | 只读检查配置、MCP 和本地运行组件 |
 | MCP 管理 | `mind mcp` | 管理外部 MCP 服务注册 |
-| MCP 服务 | `mind mcp-server` | 通过 stdio 对外暴露 `mind_exec` |
+| MCP 服务 | `mind mcp-server` | 通过 stdio 对外暴露 `agent_execute` |
 | Helix 升级 | `mind upgrade helix` | 下载或更新 Helix 运行组件 |
 
 完整参数、stdin、图片、模型覆盖、补全和多级帮助见[命令行使用参考](docs/cli-usage.md)。

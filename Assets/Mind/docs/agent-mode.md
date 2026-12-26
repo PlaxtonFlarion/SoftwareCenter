@@ -1,5 +1,19 @@
 # 订阅模式
 
+## 部署配置
+
+客户端和服务端必须一起切换到 `runtime.v1`。停止旧订阅后重新建立连接，不重放旧协议消息。
+将 `RUNTIME_SERVICE_DOMAIN` 指向部署的 HTTPS 服务源，用独立配置注入以下两种凭据。
+
+| 客户端环境变量 | AppServer 配置 | 用途 |
+| --- | --- | --- |
+| `RUNTIME_SERVICE_SECRET` | `SHARED_SECRET` | 运行时请求签名 |
+| `AGENT_CLIENT_TOKEN` | `AGENT_CLIENT_SECRET` | 订阅会话开通与恢复 |
+
+客户端缺少对应凭据时会停止该类请求。不要将管理员令牌、长期密钥或媒体票据写入客户端分发包。
+本地运行记录首次打开时会在事务内按已保存请求重建会话与审查索引。请求无效时整个事务回滚。
+此操作仅处理本地数据库，不升级旧会话或旧事件。
+
 订阅模式让 Mind 在保持普通终端对话的同时，接收远端服务下发的任务。任务先进入当前进程的临时收件箱；默认不会自动执行，需要在 `/mailbox` 中选择 Run，或显式开启 Auto-run。
 
 ## 先判断是不是这页的范围
@@ -16,7 +30,7 @@
 
 1. 在客户端执行 `/listen start`，或从终端运行 `mind agent listen`。
 2. 输入 `/web connect` 打开本机连接中心（默认 `http://127.0.0.1:37300/agent`）。连接成功后会显示设备 API Key；支持显示、隐藏和复制。尚未取得密钥时页面提供启动命令与连接状态。
-3. 点击“打开 Mind Web”，把密钥粘贴到连接窗口。之后在客户端使用 `/web` 可直达当前服务端的 `/mind` 对话页。
+3. 点击“打开 Mind Web”，把密钥粘贴到连接窗口。之后在客户端使用 `/web` 可直达当前服务端的 `/chat` 对话页。
 4. 在 `/mailbox` 开启 Auto-run 后，Web 提交的任务会自动开始；未开启时仍需在客户端选择 Run。
 
 客户端主动连接 AppServer 的订阅服务；浏览器只访问同一 AppServer，无需暴露用户电脑的入站端口。
@@ -68,9 +82,9 @@ mind agent listen
 1. 启动普通 TUI
 2. 构造 `AgentConfig`
 3. 生成稳定 `device_id`
-4. 调用 `/agents/open`
+4. 调用 `/v1/agents/open`
 5. 从响应中提取 `session_id / ws_token / resume_token / ws_url`
-6. 建立 `/agents/ws` 长链路并发送 `hello`
+6. 建立 `/v1/agents/ws` 长链路并发送 `hello`
 7. 把服务端请求加入当前进程的临时收件箱
 
 收件箱数量显示在现有单行 footer 中，不增加画布高度。`/listen` 菜单把 `ready`、
@@ -103,11 +117,11 @@ mind agent listen
 ```text
 mind agent listen
   ↓
-POST /agents/open
+POST /v1/agents/open
   ↓
 session_id / ws_token / resume_token
   ↓
-connect /agents/ws
+connect /v1/agents/ws
   ↓
 hello
   ↓
@@ -115,11 +129,11 @@ ready
   ↓
 ping / pong
   ↓
-mind.forward
+task.dispatch
   ↓
 加入本地临时收件箱
   ↓
-mind.received
+task.received
 ```
 
 几个关键消息：
@@ -127,8 +141,8 @@ mind.received
 - `hello`：本地首次握手，声明当前客户端版本和设备身份
 - `ready`：服务端确认长链路已进入可用状态，并返回心跳与恢复相关参数
 - `ping / pong`：链路保活
-- `mind.forward`：服务端正式下发任务
-- `mind.received`：本地确认“我已经收到这条任务”，不是“任务已执行成功”
+- `task.dispatch`：服务端正式下发任务
+- `task.received` 表示任务已入箱。执行结果由 `task.completed`、`task.failed` 或 `task.cancelled` 报告
 - `resume`：断线后告诉服务端，本地已经确认到哪个 `seq`
 - `replay.batch`：服务端补发断线期间的历史消息
 
@@ -142,8 +156,8 @@ mind.received
 关键约束：
 - `message` 必须是非空字符串
 - 意图摘要可以为空
-- 本地会先完成内存入箱，再发送 `mind.received`，避免确认后未能保存消息
-- `mind.received.payload.disposition` 为 `queued` 或 `auto_run`；前者让调用方立即得到已入箱结果，后者让调用方继续等待任务启动和报告链接
+- 本地会先完成内存入箱，再发送 `task.received`，避免确认后未能保存消息
+- `task.received.payload.disposition` 为 `queued` 或 `auto_run`；前者让调用方立即得到已入箱结果，后者让调用方继续等待任务启动和报告链接
 - 收件箱只在当前进程内有效，退出或重新打开应用后不恢复
 - Auto-run 只在当前 TUI 会话有效，不写入配置；退出后恢复为关闭
 - Auto-run 只在监听器 ready 时工作，并通过 TUI 主循环一次执行一条，不在 WS 回调中并发模型轮次
@@ -157,11 +171,16 @@ mind.received
 
 1. 保留 `session_id / resume_token / last_acked_seq` 和任务去重记录，清除已使用的 `ws_token`
 2. 立即清除当前连接的 ready 状态，避免 Auto-run 使用失效连接
-3. 调用 `/agents/resume`；首次握手失败或 ready 超时也先恢复，不重复使用旧握手令牌
+3. 调用 `/v1/agents/resume`；首次握手失败或 ready 超时也先恢复，不重复使用旧握手令牌
 4. 如果服务端返回 `resumable=true`，同时更新 `ws_token / resume_token`，复用原会话
 5. 新连接建立后，把尚未处理的本地消息重新绑定到当前连接
-6. 重连 WS 后发送 `resume`
-7. 接收可能的 `replay.batch`
+6. 重连 WS 后发送 `resume`，尚未确认首条任务时也要发送水位 0
+7. 核对 `resume.result` 和 `replay.batch`。只接受同一会话中紧随已确认水位的连续任务
+
+只有 `task.dispatch` 和 `task.control` 分配任务序号。握手、心跳、回执和批次外层都使用
+`seq=null`，处理完成后按批次内最后一条任务推进水位。空批次保持原水位。
+恢复期间监听器会等待整个回放批次完成，再通知宿主订阅已就绪。
+首次开通使用 `data.session.session_id`，恢复使用 `data.session_id`，并核对原设备身份或原会话身份。
 
 正常退出、TUI 异常退出和 Ctrl+C 都会取消订阅 Supervisor。WS 由异步上下文管理，
 Supervisor 退出时会等待连接上下文关闭；最终 Controller 清理还会再次执行幂等的
@@ -171,7 +190,7 @@ Listener 停止，避免后台长链路遗留到进程退出之后。
 如果服务端认为会话已不可恢复：
 
 1. 本地把状态标记为 `Resume Expired`
-2. 再次调用 `/agents/open`
+2. 再次调用 `/v1/agents/open`
 3. 打开一个全新的订阅会话
 
 这就是文档里常说的 `resume or reopen`。
@@ -194,13 +213,13 @@ Listener 停止，避免后台长链路遗留到进程退出之后。
 - 已接收的任务消息标识：避免重放时重复入箱
 
 因此要注意：
-- `mind.received` 解决的是“服务端知道你收到了”
+- `task.received` 解决的是“服务端知道你收到了”
 - 本地去重缓存解决的是“本地不要把同一条任务加入收件箱两次”
 - 它们不是一回事，不能混为“任务成功回执”
 
 ## 常见排障
 
-### `/agents/open` 返回 409
+### `/v1/agents/open` 返回 409
 通常表示服务端仍认为同一个 `agent` 持有旧会话。
 
 排查建议：
@@ -220,7 +239,7 @@ Auto-run 默认为关闭；需要自动消费时，从 `/mailbox` 开启。若�
 计数中，或启用 Auto-run 后仍未运行，再继续确认：
 
 优先确认：
-- 是否收到了 `mind.forward`
+- 是否收到了 `task.dispatch`
 - 下发的 `payload.message` 是否包含正文，或 `payload.attachments` 是否包含有效图片或文件
 - 消息是否因为缺少必要的任务标识或会话标识被本地丢弃
 - Listener 是否已经进入 ready
@@ -228,7 +247,7 @@ Auto-run 默认为关闭；需要自动消费时，从 `/mailbox` 开启。若�
 ### 怀疑任务被重复执行
 优先检查：
 - 服务端是否重复投递了相同任务消息标识
-- 本地日志里是否出现 `mind.forward replay skipped`
+- 本地日志里是否出现 `task.dispatch replay skipped`
 - 断线恢复后是否发生了 `replay.batch`
 
 ## 和其他文档的关系

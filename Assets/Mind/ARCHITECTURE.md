@@ -8,7 +8,7 @@ Mind、AppServer 与 Fabric 的跨系统职责、Authority 和集成边界以
 
 本文不复制以下契约：
 
-- 线上 `mind.chat` 字段、端点、事件和错误以服务端正式契约及 `protocol/schema/`、
+- 线上 `runtime.v1` 字段、端点、事件和错误以服务端正式契约及 `protocol/schema/`、
   `protocol/client/` 为准；
 - 编码代理的工作方式、代码质量和验证流程以 `AGENTS.md` 为准；
 - 功能参数、操作说明和领域细节由对应代码、测试及 `docs/` 文档维护；
@@ -44,7 +44,7 @@ mind.py
 | `mind.py`         | 稳定进程入口和具体工厂选择                   | 领域规则、前端状态、隐式服务定位  |
 | `composition.py`  | 组装应用宿主、运行资源和公开能力             | 业务分支、协议解析、UI 逻辑       |
 | `agent/`          | 本地代理的领域、用例、编排、端口和持久事实   | 具体 UI、配置路径、HTTP 实现      |
-| `protocol/`       | 可供多前端复用的 `mind.chat` wire SDK        | 本地运行生命周期、UI 和配置策略   |
+| `protocol/`       | 可供多前端复用的 `runtime.v1` wire SDK        | 本地运行生命周期、UI 和配置策略   |
 | `frontends/`      | CLI、TUI、stdio MCP、Subscription 和终端适配 | Run/Effect 权威状态、具体能力组装 |
 | `infrastructure/` | 配置、平台、持久化、服务、工作区和外部实现   | 前端状态、线上 Turn 权威状态      |
 | `sidecars/`       | 随客户端发布的隔离子进程入口和固化资产       | 运行编排、审批决定、线上协议语义  |
@@ -201,6 +201,11 @@ protocol/schema     # 严格字段、判别联合、身份和值约束
 protocol/transport  # 认证、端点、可靠请求、SSE 和报告传输
 protocol/client     # chat、review、turn control、tool、effect、fork、compact、session deletion 等用例
 ```
+
+`protocol/client/realtime.py` 在独立的 `duplex.v1` 连接中传输 JPEG、PCM16 和控制事件。
+可信控制端签发一次性票据，客户端只在指定服务的握手请求头中兑换票据。每条连接独立管理代次、
+输入序列、意图修订号、输出分片及动作回执。订阅连接只承载任务与进度，媒体断开后必须重新授权。
+是否允许执行提议及实际执行由宿主负责，SDK 不持有管理员凭据。
 
 前端可以复用协议 SDK，但不要求共享 Python UI。协议层不拥有本地 Session、Run、工具执行器、
 配置或前端生命周期；`agent.protocol` 的本地事件也不得暴露为远程 SDK。
@@ -452,7 +457,7 @@ Turn 表面遵循以下不变量：
 
 中断和输入必须保持以下语义：
 
-- `/turn/interrupt` 的 `204` 只确认中断已登记，不表示 Turn 已结束；创建竞态中的 404 只能在
+- `/v1/turns/interrupt` 的 `204` 只确认中断已登记，不表示 Turn 已结束；创建竞态中的 404 只能在
   有界窗口内复用同一 `request_id` 重试；
 - `Ctrl+C` 由当前交互表面优先处理取消；主输入区有草稿时先清草稿。空草稿时，活动任务
   幂等请求中断并保留执行门，重复按键不升级为退出；只有空闲时单次按键直接退出。
@@ -525,7 +530,7 @@ model intent
 - URL 交互由用户明确同意后交给既有浏览器 adapter；表单只接收有界普通字段。交互正文不进入审批历史或客户端协议诊断，SDK 双向消息日志由连接资源栈过滤。
 - 外部效果成功但本地提交未知时进入 reconciliation，不伪装成失败或自动重放。
 - 不可重放效果不得由接管 actor 自动重试；可重试效果必须有明确幂等保证。
-- `/tool-result` 只发送正式协议字段，不携带工作区、Sidecar 或 UI 私有状态。
+- `/v1/tools/results` 只发送正式协议字段，不携带工作区、Sidecar 或 UI 私有状态。
 - CLI JSON 输出使用 ASCII 转义保存完整 Unicode 值，避免 Windows 非 UTF-8 管道因 emoji
   编码失败而中断工具交付；JSON 解码后还原原始文本，此规则独立于线上 NUL 投影。
 - 工具结果投递前在既有本地执行账本保存原始结果与冻结请求，普通读取工具也使用此路径。

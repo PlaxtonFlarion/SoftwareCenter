@@ -20,9 +20,9 @@
 客户端指定所有者；服务端使用认证主体逐项核对。后代范围由本地代理树拥有者提供，协议层
 不扫描图、读取文件或关闭运行资源。重复目标、额外字段及不匹配的身份均不能成为合法回执。
 
-`delete_sessions()` 向 `POST /session/delete` 提交一次请求。只有 HTTP 200 且根身份、请求 ID、
+`delete_sessions()` 向 `POST /v1/sessions/delete` 提交一次请求。只有 HTTP 200 且根身份、请求 ID、
 `status=deleted` 和完整目标集合均匹配时，才返回 `SessionDeletionReceipt`。
-`get_session_deletion()` 使用 `GET /session/delete?request_id=...` 查询同一意图，执行同样校验。
+`get_session_deletion()` 使用 `GET /v1/sessions/delete?request_id=...` 查询同一意图，执行同样校验。
 两者复用现有端点和应用鉴权配置，不生成新请求身份，不隐式重提命令。
 
 | 结果 | 客户端含义 |
@@ -126,7 +126,7 @@ python -m tests.manual.session_delete_live --directory build/session-delete-live
 
 脚本验收运行中拒绝、菜单默认取消后的继续对话、确认删除、精确根与子会话范围、同请求
 重放、不存在目标、新进程本地核验、旧会话恢复被拒绝和对照会话恢复。菜单完成帧与冻结的
-Codex 快照比对；远端以正式 `/turn/status` 和删除回执核验。结构化结果只记录本轮身份与
+Codex 快照比对；远端以正式 `/v1/turns/status` 和删除回执核验。结构化结果只记录本轮身份与
 状态，TTY 画面包含隔离测试对话。用户配置不修改，借用的 Provider 密钥在脚本退出时
 从隔离配置移除。
 
