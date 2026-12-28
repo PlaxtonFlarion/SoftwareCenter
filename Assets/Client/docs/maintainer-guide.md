@@ -32,6 +32,38 @@
 以及协议注册名、发布主体、安装目录、安装器 AppId、macOS Bundle ID 和发布地址。
 许可证中的历史署名独立维护。上述标识若需迁移，应单独验证升级和跨版本兼容性。
 
+### 可选运行库发布
+
+从仓库根目录运行。客户端构建只重建 `artifacts/client/`，安装包输出到 `artifacts/installers/`。
+npm 只同步客户端目录。可选运行库使用 `artifacts/runtimes/<组件>/<平台>/<版本>/`，
+包含原生目录 `runtime/`、构建清单 `artifact.json` 和最终 ZIP。此目录不进入客户端或源码包。
+
+| 命令 | 行为 |
+| --- | --- |
+| `python build.py` | 仅构建客户端 |
+| `python build.py helix` | 构建工具服务，版本来自 `backend/utilities/const.py` |
+| `python build.py cua` | 构建桌面运行库，双端默认版本均为 0.1.0 |
+| `python build.py runtimes` | 构建当前平台的两个运行库 |
+| `python build.py runtimes --upload` | 构建新版本并自动发布 |
+| `python build.py runtimes --upload-only` | 校验已有版本并发布，不重新编译 |
+
+两个上传选项也适用于单组件。版本目录已存在时停止构建，重试上传使用 `--upload-only`。
+该模式可加 `--station darwin` 或 `--station win32`，配合 `--helix-version` 和 `--cua-version`
+选取指定版本。仅转移打包结果时，保留版本目录内的 ZIP 和 artifact.json 即可。
+Windows x64 使用 .NET 10，macOS ARM64 使用 Xcode。工具服务需要 Nuitka 和对应平台依赖。
+macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
+`--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。
+
+仅在发布环境执行 `python -m pip install -r requirements-release.txt`。
+由本地密钥管理工具或 CI 注入 `RUNTIME_R2_ACCOUNT_ID`、`RUNTIME_R2_BUCKET`、
+`RUNTIME_R2_ACCESS_KEY_ID`、`RUNTIME_R2_SECRET_ACCESS_KEY`。使用专用发布凭据，
+限定到 AppServer 签名使用的私有桶。不要将凭据写进代码、构建目录或客户端配置。
+
+发布先校验整批本地归档，然后写入 `runtimes/<组件>/<win-x64|macos-arm64>/<版本>/<完整 SHA-256>.zip`。
+逐个读回验证字节数和摘要，全部通过后以 ETag 条件写入各平台的 `stable.json`。每份清单独立生效。
+清单冲突时检查并发发布结果，避免覆盖新版本。回滚时用 `--upload-only` 重新选定已验证的历史版本。
+首次部署新查询服务前须先备齐所需平台的包和清单，之后更新运行库无需重新部署服务端。
+
 ### 发布时需要对齐的标识
 
 - 客户端以 `agent-client` 注册服务并签名请求。请求头 `X-App-ID`、令牌中的 `app`、查询参数

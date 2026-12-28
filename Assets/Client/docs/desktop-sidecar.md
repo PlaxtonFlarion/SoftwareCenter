@@ -80,7 +80,7 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 
 源码与打包版统一在首次获准调用 `computer` 时获取 CUA 清单并下载自包含运行库。
 默认启动路径为 `%USERPROFILE%\.mind\runtimes\cua\win-x64\<version>-<hash前16位>\desktop-sidecar.exe`。
-显式设置 `MIND_STATE_HOME` 时，`runtimes` 位于该状态根；不依赖当前工作目录或仓库中的 publish。
+显式设置 `MIND_STATE_HOME` 时，`runtimes` 位于该状态根；不依赖当前工作目录或仓库中的构建产物。
 主 wheel、源码分发和 `build.py` 不再包含原生运行库，用户不需要 SDK 或本地构建。
 
 首次安装展示 CUA 下载进度，安装总时限为 900 秒（包含清单、锁等待、下载与校验），单次网络
@@ -93,11 +93,9 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 先退出使用 CUA 的所有客户端进程，只删除错误中指明的版本目录，再启动客户端自动重新下载；
 不要在其他会话使用运行库时删除目录。macOS 与 Windows 使用各自的平台包和发布身份。
 
-原生开发仍使用 `sidecars/cua_windows/publish` 作为上传输入，原生定向测试可直接调用该目录。
-Windows 发布命令在 AppServer 仓库执行：`python test.py --service cua --station win32 --version <版本> --project-root <客户端源码目录>`。
-ZIP 与本地工具服务共用 bucket 和 `toolkit-store/Mind/Windows/` 前缀，文件名包含版本和摘要，
-但两者有独立清单项。上传成功后提交清单并部署 AppServer，新客户端进程才能选到新版本。
-上传脚本复用服务端 R2 环境凭据，不在源码保存凭据，不上传 PDB、bin/obj 或临时 ZIP。
+Windows 的原生定向测试默认读取 `artifacts/runtimes/cua/win-x64/0.1.0/runtime/`。
+在仓库根目录使用 `python build.py cua --cua-version <版本>` 构建完整归档。
+上传与重试参见[可选运行库发布](maintainer-guide.md#可选运行库发布)。服务端按平台独立读取稳定清单。
 已安装的旧版客户端不会自动使用源码改动。
 
 在仓库根目录启动本次源码版本，无需修改全局配置：
@@ -398,13 +396,13 @@ Intel、Rosetta 下的 x64 Python 和低于 14.2 的系统明确返回 `unsuppor
 ```sh
 source venv/bin/activate
 swift test --package-path sidecars/cua_macos --scratch-path .cache/cua-macos-swift --disable-sandbox
-python sidecars/cua_macos/build.py --version 0.1.0
+python build.py cua --cua-version 0.1.0
 swift build --package-path tests/fixtures/cua_macos --scratch-path .cache/cua-macos-fixture --configuration release --disable-sandbox
 python -m pytest tests/infrastructure/sidecars/desktop/test_macos_native.py --cua-native -q -rs
 ```
 
 构建目录不可覆盖；同版本重新构建使用显式 `--output <新目录>`。测试默认使用
-`sidecars/cua_macos/publish/0.1.0/runtime/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`，
+`artifacts/runtimes/cua/macos-arm64/0.1.0/runtime/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`，
 其他产物通过 `--cua-macos-executable <绝对路径>` 指定。未授权 GUI 测试会明确跳过；
 协议、父进程退出、输入租约、背压与真实 bundle 安装测试无需代替系统授权。
 GUI 验收只操作专用测试窗口，执行时停止手动输入。
@@ -414,7 +412,7 @@ bundle identity 固定为 `com.axionixlabs.desktop-sidecar`。默认 `--identity
 正式发布使用同一 Developer ID 团队、bundle identity 和 helper 入口：
 
 ```sh
-python sidecars/cua_macos/build.py --version 1.0.0 \
+python build.py cua --cua-version 0.1.0 \
   --identity 'Developer ID Application: <持有人> (<TEAMID>)' \
   --notary-profile '<现有钥匙串 profile>'
 ```
@@ -428,11 +426,11 @@ ad-hoc 包可以通过下载清单分发用于验证，仍不代表 Developer ID
 `~/.mind/runtimes/cua/macos-arm64/<version>-<hash前16位>/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`。
 显式状态根、下载时限、跨进程安装锁、离线复用、损坏拒绝和活动会话固定版本与 Windows 相同。
 解压后只给固定 Mach-O 入口恢复 0755，完整校验签名后原子发布；不会删除隔离属性或绕过 Gatekeeper。
-在 AppServer 仓库执行 `python test.py --service cua --station darwin --version <版本> --project-root <客户端源码目录>`，
-读取 `sidecars/cua_macos/publish/<版本>/artifact.json` 并校验其 ZIP，原样上传至
-`toolkit-store/Mind/MacOS/`，随后提交并部署清单。上传可在 Windows 执行，不重签名、不重压缩；
+在仓库根目录执行 `python build.py cua --upload-only --station darwin --cua-version <版本>`，
+读取 `artifacts/runtimes/cua/macos-arm64/<版本>/artifact.json` 并校验其 ZIP，原样上传至
+`runtimes/cua/macos-arm64/`。上传可在 Windows 执行，不重签名、不重压缩；
 公证状态按构建元数据写入发布说明。Mac 与 Windows 的版本、摘要及发布时间分别保存，互不覆盖。
-生产工厂只采用服务端清单选中的包，不会直接读取仓库 publish 或回退到另一平台资产。
+生产工厂只采用服务端清单选中的包，不会直接读取仓库产物 或回退到另一平台资产。
 
 首次系统授权可显式运行开发包入口 `--request-permissions`，按 macOS 提示打开
 “系统设置 → 隐私与安全性”中的辅助功能、屏幕与系统音频录制、输入监控。
