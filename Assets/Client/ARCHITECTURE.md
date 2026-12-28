@@ -205,59 +205,17 @@ Run 终态不可离开。连接关闭、展示完成、HTTP 回执、任务取�
 
 pending input 由 TUI Session actor 持有，中断后恢复编辑器。
 
-提交的 Durable Run 必须在首次网络操作前持久化完整模型请求。恢复时 status 只确定
-待观察 Turn 和 replay 水位；本地持有冻结请求时，必须完成 attach 并持久化缺失正文及唯一终态，
-才能解除执行门。历史残留若既无冻结请求也无远端 Turn 身份，只能记录失败的恢复决议并解除
-本地门禁，不得猜测远端结果或自动重投原输入。
+会话所有者先持久化命令和轮次坐标，执行适配器在向内核提交前占用幂等键。
+恢复时仅对明确未执行的普通输入恢复草稿。排队中的只读审查保留原始目标和工作区。
+已提交的任务先读本地转录，再用同一线程的 SDK 回执对账。结果不明时保留门禁，禁止重复投递。
 
-## 线上协议
+## 执行与传输
 
-`protocol/` 是独立 wire SDK：
-
-```text
-protocol/schema     # 严格字段、判别联合、身份和值约束
-protocol/transport  # 认证、端点、可靠请求、SSE 和报告传输
-protocol/client     # chat、review、turn control、tool、effect、fork、compact、session deletion 等用例
-```
-
-`protocol/client/realtime.py` 在独立的 `duplex.v1` 连接中传输 JPEG、PCM16 和控制事件。
-可信控制端签发一次性票据，客户端只在指定服务的握手请求头中兑换票据。每条连接独立管理代次、
-输入序列、意图修订号、输出分片及动作回执。订阅连接只承载任务与进度，媒体断开后必须重新授权。
-是否允许执行提议及实际执行由宿主负责，SDK 不持有管理员凭据。
-
-前端可以复用协议 SDK，但不要求共享 Python UI。协议层不拥有本地 Session、Run、工具执行器、
-配置或前端生命周期；`agent.protocol` 的本地事件也不得暴露为远程 SDK。
-
-HTTP 客户端的同步构造（包括 TLS 证书与代理初始化）由 `protocol.transport` 在线程中执行，
-请求作用域持有构造、使用和关闭；异步传输始终在调用方事件循环内运行。构造期间取消须回收
-创建结果且不发送请求，不得阻塞终端输入或遗弃客户端。
-
-会话删除 SDK 只提交冻结的显式目标集合和校验远端回执；传输失败与非法回执保留未知语义，
-查询沿用原请求身份。代理树、关闭 Hook 和本地持久化仍由既有所有者负责，远端完成回执
-不表示本地清理完成。正式协议边界见 `docs/session-deletion-protocol.md`。
-
-本地删除事实归 `agent.stores.sessions.deletion`，在历史库持久保存固定目标、存储位置和
-完成事实，通过既有 Store 事务及 Transcript 文件适配器完成可恢复清理。各存储持有自己的
-永久身份停写标记，Transcript adapter 持有跨进程文件锁；运行资源的关闭仍归 Harness。
-工具 Effect 账本显式绑定线上会话坐标，与本地 Run outbox 身份独立，不能按相同字段名推断归属。
-
-删除生命周期由 `RootConversationSession.delete_session()` 持有：在与提交、绑定、重置和归档
-共用的锁内核验冻结身份，收束子代理并持久化根身份、完整集合和请求 ID，再提交正式远端删除。
-确认完整回执后退休运行身份、完成资源关闭及 `deleted` 结束 Hook，再调用本地清理；关闭失败
-保留计划。未知结果阻止复用目标，恢复只查询原请求并复用关闭流程，不生成新删除身份。
-不同请求的重叠目标由 Store 原子拒绝。前端只消费 `SessionDeletionResult`，不得直接调用协议
-客户端或本地 Store；恢复其他会话不能切换或结束当前会话。
-
-线上 `event_seq` 在 `cid + sid` 范围内跨 Turn 单调。客户端只在完整处理后推进确认游标，并以
-`turn.completed` 作为唯一逻辑终态。其 `status` 区分 completed、interrupted、failed 和
-cancelled；服务端内部存储标志不得成为第二个公开终态。
-收到 `status=failed` 后，失败视图使用 `turn.failed` 标题并展示服务端错误说明。
-实时事件与终态快照共用 `error_details` 校验。仅失败终态可声明非空详情，分类写入
-`RunResult.error_code`，来源、供应商错误码、HTTP 状态和重试建议写入 `RunResult.error_details`。
-历史事件缺省详情时保留错误文本，不解析文案或自动重新执行工具。
-解析 `turn.retrying` 时必须提供 `max_attempts`，有限上限须覆盖当前尝试序号。
-只有 `error.retry_kind=connection` 且 `error.retryable=true` 的连接恢复允许上限为显式
-`null`。恢复期间继续消费同一事件流，后续有限重试按各自的上限校验。
+- `agent/adapters/protocol/native.py` 持有每轮进程、工具清单、内核通知和回执。子任务使用独立输出会话。
+- `native_sessions.py` 按工作区和会话坐标绑定线程，只接受匹配活动轮次的追加输入。
+- 技能索引随本轮传入。内核确认启动后才开放追加输入。取消时中断该线程的具体轮次并释放控制句柄。
+- `protocol/schema` 保留宿主共享的数据契约。组件清单下载和可选订阅有独立的传输边界。
+- 普通任务和只读审查共用 `ExecutionKernel`。审查不注册宿主动态工具，使用只读沙箱并禁止提权。
 
 ## Item 与前端展示
 

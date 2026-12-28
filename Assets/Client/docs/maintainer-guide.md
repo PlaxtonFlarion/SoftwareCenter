@@ -143,10 +143,9 @@ Server contract + protocol/schema + protocol/client
 
 ## 执行边界
 
-跨仓验收由 AppServer 仓库的 `python -m tests.support.processes.interop` 启动。
-`--client-root` 指向本仓库，`--python` 指向本仓库已装依赖的虚拟环境解释器。
-客户端入口 `tests.manual.runtime_interop` 只连接服务端创建的回环端口，使用隔离的签名配置与一次性媒体票据。
-运行前按服务端 `docs/TESTING.md` 配置两个测试数据库连接。
+先完成上面的内核安装，再运行 `python -m pytest tests/integration/test_native_kernel.py -q -rs`。
+验收采用本机回环模型服务、隔离状态目录与实际 Eidos 进程。缺失 SDK 或原生程序造成的跳过不能视为实机通过。
+不需要配置远端执行服务。
 
 - `exec` 和交互会话共用统一模型轮次、工具生命周期和请求协议
 - `agent` 是订阅入口，负责 `/v1/agents/open`、`/v1/agents/ws`、恢复链路和远端任务映射
