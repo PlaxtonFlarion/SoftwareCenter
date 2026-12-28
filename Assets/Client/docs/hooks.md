@@ -107,7 +107,7 @@ TUI 中运行超过 300ms 的 Hook 使用临时呼吸圆点显示状态，与 Th
 关闭客户端时取消仍在运行或排队的后台 Hook，并等待子进程及输出资源清理，不等待
 后台命令自然执行完毕。单次轮次取消不改变会话拥有的后台任务生命周期。
 
-`additionalContextLimit` 同时用于 Stop 和 SubagentStop 的续跑提示。超过限制时保留
+`additionalContextLimit` 也用于 Stop 的续跑提示。超过限制时保留
 头尾摘要和完整内容的临时文件路径，不会静默截断。
 
 MatcherGroup 使用 `matcher` 和 `hooks`，命令处理器使用上表字段。未知字段会被忽略
@@ -131,16 +131,12 @@ Hook discovery 按匹配组和处理器分别容错：非法 matcher 只跳过�
   `exec_command`、`write_stdin` 对应 `Bash`，`apply_patch` 对应 `Edit`、
   `Write`，`spawn_agent` 对应 `Agent`；同一处理器只执行一次。
 
-工具 Hook 的覆盖范围取决于工具执行位置：
-
-- 客户端执行的工具完整经过 PreToolUse、PermissionRequest 和 PostToolUse。
-- 需要服务端审批的工具会在审批阶段执行 PreToolUse 和 PermissionRequest，但参数
-  改写不改变服务端最终执行输入。
-- 不需要审批的服务端工具没有本地执行前事件；服务端回灌的工具结果不执行
-  PostToolUse。
-
-`/hooks` 使用 `client-full`、`server-approval-only`、`approval-events` 和
-`client-only` 标签显示这些边界。Hook 已启用不代表同名服务端工具受完整控制。
+桌面、脚本及外接 MCP 工具通过宿主的 `PreToolUse` 和 `PostToolUse`。
+外接 MCP 以原始目录名称匹配。前置 Hook 阻止时不发起审批，也不调用工具。
+前置 Hook 改写参数后，宿主按改写结果验证输入、生成审批内容并执行一次调用。
+Eidos 原生工具与子线程由内核管理。宿主的审批对话框和事件展示不触发第二次工具执行。
+涉及原生命令、补丁或子线程生命周期的 Hook 须在内核侧配置并独立确认信任。
+宿主配置中的 `SubagentStart` 和 `SubagentStop` 会产生不支持事件的警告，不会自动将命令或信任状态复制到内核。
 
 ## 输入事件与会话记录
 
@@ -151,8 +147,7 @@ canonical 名称：`session_id`、`transcript_path`、`cwd`、`hook_event_name` 
 `tool_response`。Shell 工具的输入名称为 `Bash`，补丁工具的输入名称为
 `apply_patch`。Shell 与补丁工具都把可执行文本放在 `tool_input.command`；补丁
 Hook 返回的 `updatedInput.command` 会转换回本地 `patch` 参数。
-`transcript_path` 指向当前执行实际写入的会话记录；子执行主体使用独立记录文件，
-`SubagentStop.agent_transcript_path` 指向同一子执行记录。
+`transcript_path` 指向宿主会话记录。子线程记录由 Eidos 持有，父会话只保存内核投影的活动及已核实的回复。
 
 POSIX 平台通过当前 `$SHELL -lc` 执行命令，未设置 `$SHELL` 时回退到
 `/bin/sh`；Windows 通过 `COMSPEC /C` 执行，并优先使用 `commandWindows`。
@@ -190,11 +185,11 @@ JSONL 事件；只依赖路径存在、逐行 JSON 或生命周期顺序的 Hook
 ## 退出码与控制输出
 
 退出码 `0` 表示正常完成。只有 `PreToolUse`、`PermissionRequest`、
-`PostToolUse`、`UserPromptSubmit`、`Stop` 和 `SubagentStop` 可以用退出码 `2`
+`PostToolUse`、`UserPromptSubmit` 和 `Stop` 可以用退出码 `2`
 表达业务阻断，而且原因必须写入 stderr；其他事件的退出码 `2` 与其余非零
 退出码一样表示运行失败。
-普通 stdout 只有 `SessionStart`、`UserPromptSubmit` 和 `SubagentStart` 会作为
-上下文；`Stop` 与 `SubagentStop` 必须返回 JSON，其余事件的普通 stdout 会忽略。
+普通 stdout 只有 `SessionStart` 和 `UserPromptSubmit` 会作为
+上下文。`Stop` 必须返回 JSON，其余事件的普通 stdout 会忽略。
 以 `{` 或 `[` 开头但不能解析为协议对象的 stdout 会作为无效 JSON 报错，而不
 会降级为普通文本。
 命令超时、启动失败、非零退出、非法 JSON 或输出协议校验失败只会把本次 Hook
