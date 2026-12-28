@@ -104,6 +104,10 @@ base_url = "http://127.0.0.1:11434/v1"
 ```
 
 还支持 `responses` 和 `messages`。配置外部地址后，输入将直接发给指定模型服务。
+用 `mind doctor` 检查当前加载的配置路径及缺失字段。切换 `model_provider` 时，确保对应的
+`[model_providers.<名称>]` 包含 `model` 和 `base_url`。需要鉴权的服务在同一段填写 `api_key`。
+可选的 `model_context_window` 和 `model_auto_compact_token_limit` 分别指定模型窗口和自动压缩阈值。
+请按模型服务实际支持的容量填写，内核还会为输出预留空间。
 交互模式可使用 `/preferences` 打开配置页面，或通过 `/provider`、`/model`、`/effort` 分别调整模型和推理强度。
 变更在下一轮生效。源码运行请先按[维护者指南](docs/maintainer-guide.md)安装匹配的内核和 SDK。
 本地会话数据默认保存在状态目录的 `kernel/` 下。切换状态目录会切换可访问的历史和操作回执。
