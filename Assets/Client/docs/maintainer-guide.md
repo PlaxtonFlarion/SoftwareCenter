@@ -38,6 +38,16 @@
 npm 只同步客户端目录。可选运行库使用 `artifacts/runtimes/<组件>/<平台>/<版本>/`，
 包含原生目录 `runtime/`、构建清单 `artifact.json` 和最终 ZIP。此目录不进入客户端或源码包。
 
+推送运行库相关改动到 `main` 时，GitHub Actions 的 **Runtime Packages** 会在 Windows x64 和
+macOS ARM64 上自动准备工具、测试、构建并校验四个归档。普通构建不读取发布凭据，不上传运行包，
+仅缓存依赖。新工作区可用 `python -m backend.dependencies` 单独准备本机工具，已有目录会保留。
+
+正式发布时，在 **Run workflow** 选择 `main` 并勾选默认关闭的 `publish`。
+两个原生任务分别向 R2 暂存不可变归档、读回核对，只通过任务输出传递摘要和修订信息。
+汇总任务在双端成功后检查全部四个对象和清单修订号，随后逐份更新稳定清单。
+任一构建或暂存失败时清单保持原样，已暂存的归档可能留在桶中。自动构建的 macOS 桌面包
+使用 ad-hoc 签名，未公证。需要公证时使用以下本机签名流程。
+
 | 命令 | 行为 |
 | --- | --- |
 | `python build.py` | 仅构建客户端 |
@@ -55,9 +65,10 @@ macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。
 
 仅在发布环境执行 `python -m pip install -r requirements-release.txt`。
-由本地密钥管理工具或 CI 注入 `RUNTIME_R2_ACCOUNT_ID`、`RUNTIME_R2_BUCKET`、
+统一在 GitHub 的 `runtime-production` 环境中配置 `RUNTIME_R2_ACCOUNT_ID`、`RUNTIME_R2_BUCKET`、
 `RUNTIME_R2_ACCESS_KEY_ID`、`RUNTIME_R2_SECRET_ACCESS_KEY`。使用专用发布凭据，
-限定到 AppServer 签名使用的私有桶。不要将凭据写进代码、构建目录或客户端配置。
+环境仅允许 `main` 分支，权限限定到 AppServer 签名使用的私有桶。
+仅发布步骤注入这些 Secrets，不在本机保存凭据副本。
 
 发布先校验整批本地归档，然后写入 `runtimes/<组件>/<win-x64|macos-arm64>/<版本>/<完整 SHA-256>.zip`。
 逐个读回验证字节数和摘要，全部通过后以 ETag 条件写入各平台的 `stable.json`。每份清单独立生效。
@@ -74,8 +85,9 @@ macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
   `mind upgrade helix`。客户端从与 CUA 相同的清单接口下载，缓存位于状态根下的
   `runtimes/tool-service/`，平台目录为 `win-x64` 或 `macos-arm64`。升级保留旧版本，
   新进程按 `current.json` 选择入口。仅升级客户端不会替换正在运行的服务。
-- Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 平台包将
-  macOS 应用放到 `applications/Client.app`。安装器和官网的署名取自 `metadata.const.AUTHOR`。
+- Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 从 `artifacts/client/`
+  同步，包内运行目录为 Windows 的 `applications/ClientRuntime/` 和 macOS 的 `applications/Client.app/`。
+  安装器和官网的署名取自 `metadata.const.AUTHOR`。
 - npm 工作区使用 `packages/launcher`、`packages/runtime-win32` 和 `packages/runtime-darwin`。
   构建时 `Structure` 只保留空的 `Workspace`。运行记录位于用户状态目录的
   `reports/Run_<标识>/Recovery/`，终端输出和诊断日志分别写入 `output.log` 和 `debug.log`。
