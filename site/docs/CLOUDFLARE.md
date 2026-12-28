@@ -1,6 +1,6 @@
 # Cloudflare Pages 部署
 
-正式域名为 `https://www.appserverx.com`。客户端仓库维护正文和站点源码，GitHub Actions 校验后同步到
+正式域名由 `metadata/const.py` 的 `DOCS_ORIGIN` 指定。客户端仓库维护正文和站点源码，GitHub Actions 校验后同步到
 公共仓库 `PlaxtonFlarion/SoftwareCenter`，Cloudflare Pages 从公共仓库构建静态站点。
 
 ## 项目设置
@@ -46,34 +46,20 @@ SoftwareCenter/
 
 ## 域名与入口
 
-在 Pages 的 Custom domains 中绑定 `www.appserverx.com`，按控制台要求配置 DNS。
-裸域到 `www` 的跳转使用 Cloudflare Bulk Redirects；Pages 的 `_redirects` 不支持按来源域名匹配。
+在 Pages 的 Custom domains 中绑定文档专用子域，目标为 `softwarecenter.pages.dev`。
+切换时先确认新域名的证书生效且可以访问，再更新 `DOCS_ORIGIN`。正式链接更新并验收后，移除旧域名绑定和对应的 DNS 记录。
+根域、`www` 和 API 域各有独立用途，不随文档站改名调整。
 
-| Bulk Redirect 设置 | 值 |
-| --- | --- |
-| Source URL | `appserverx.com/` |
-| Target URL | `https://www.appserverx.com/` |
-| Status | `301` |
-| Preserve query string | 开启 |
-| Subpath matching | 开启 |
-| Preserve path suffix | 开启 |
-| Include subdomains | 关闭，避免匹配 `www` 导致循环跳转 |
-
-创建并启用引用该列表的 Bulk Redirect Rule；裸域 DNS 必须开启 Cloudflare 代理，确保请求经过规则。
-若裸域仍返回 522，检查 DNS、代理状态和规则是否生效，站点源码无法代替这些账户设置。
-配置方式见 [Cloudflare 域名重定向说明](https://developers.cloudflare.com/pages/how-to/www-redirect/)，
-这里使用相反的跳转方向，将裸域统一到 `www`。
-
-canonical、sitemap 和 robots.txt 均使用 `https://www.appserverx.com`。
-AppServer 首页的客户端入口链接到官网；AppServer `/docs` 保持 API 参考职责，并提供官网入口。
+构建时，页面的 canonical、站点地图和 robots.txt 共享同一正式域名。
+只更换显示名时修改 `APP_DESC` 和 `APP_CN` 即可，无需修改 Pages 项目、域名或目录。
 公网文档不硬编码某个内网 IP 作为用户必须访问的服务地址。
 
 ## 验收与发布顺序
 
 1. PR 检查通过：Python 发布契约、Astro 类型检查、实际构建、HTML 链接和浏览器验收。
-2. 核对 Pages 的构建命令、Node.js 和两个域名设置。
+2. 核对 Pages 的构建命令、Node.js、根目录和正式域名设置。
 3. `main` 同步完成后，在 Pages 部署预览中验证首页、正文、中文搜索与旧书签。
-4. 检查正式域名、裸域跳转、静态资源和搜索索引均可访问。
+4. 检查正式域名、站点地图、静态资源和搜索索引均可访问。
 
 构建失败时先看 Pages 日志中的具体步骤；若 `npm ci` 失败，核对 Node.js 和 lockfile；若正文生成失败，
 核对 `Assets/Client` 与清单；若 HTML 校验失败，按报出的页面、资源或锚点修复源文档。

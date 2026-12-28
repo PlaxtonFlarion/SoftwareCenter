@@ -214,7 +214,13 @@ def render_site_metadata(source_root: Path, site_root: Path) -> None:
     """从产品常量生成展示元数据，不导入客户端运行时。"""
     source = source_root / "metadata" / "const.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))
-    fields = {"APP_DESC": "name", "APP_CN": "nameZh", "APP_YEAR": "year", "AUTHOR": "author"}
+    fields = {
+        "APP_DESC": "name",
+        "APP_CN": "nameZh",
+        "APP_YEAR": "year",
+        "AUTHOR": "author",
+        "DOCS_ORIGIN": "origin",
+    }
     values: dict[str, str] = {}
     for node in tree.body:
         if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Constant):
@@ -224,6 +230,9 @@ def render_site_metadata(source_root: Path, site_root: Path) -> None:
                 values[fields[target.id]] = node.value.value
     if set(values) != set(fields.values()):
         raise ValueError("product display metadata is incomplete")
+    origin = urlsplit(values["origin"])
+    if not origin.hostname or values["origin"] != f"https://{origin.hostname}":
+        raise ValueError("DOCS_ORIGIN must be an HTTPS origin without a path")
     target = site_root / "src" / "generated" / "product.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

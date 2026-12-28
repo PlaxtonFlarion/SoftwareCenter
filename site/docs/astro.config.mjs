@@ -9,7 +9,7 @@ const product = JSON.parse(readFileSync(new URL('./src/generated/product.json', 
 const sections = ['使用指南', '工具与集成', '命令参考', '开发者'];
 
 export default defineConfig({
-  site: 'https://www.appserverx.com',
+  site: product.origin,
   outDir: './site',
   trailingSlash: 'always',
   markdown: { processor: unified({ rehypePlugins: [rehypeHeadingIds, legacyAnchors] }) },

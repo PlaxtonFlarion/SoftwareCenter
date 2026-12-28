@@ -4,6 +4,8 @@
 """校验实际构建的 HTML、章节锚点和本地资源。"""
 
 import argparse
+import json
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import (
@@ -47,7 +49,7 @@ class PublishedPage(HTMLParser):
             self.links.append(target)
 
 
-def validate_site(root: Path, *, origin: str = "https://www.appserverx.com") -> tuple[str, ...]:
+def validate_site(root: Path, *, origin: str) -> tuple[str, ...]:
     """检查构建结果中的本地链接、重复锚点和正式域名。"""
     root = root.resolve()
     pages: dict[Path, PublishedPage] = {}
@@ -91,12 +93,32 @@ def validate_site(root: Path, *, origin: str = "https://www.appserverx.com") -> 
     return tuple(sorted(set(errors)))
 
 
+def validate_discovery(root: Path, *, origin: str) -> tuple[str, ...]:
+    """核对搜索引擎入口与全部站点地图使用相同的正式域名。"""
+    errors: list[str] = []
+    robots = root / "robots.txt"
+    sitemap = f"Sitemap: {origin}/sitemap-index.xml"
+    if not robots.is_file() or sitemap not in robots.read_text(encoding="utf-8").splitlines():
+        errors.append("incorrect or missing sitemap in robots.txt")
+    if not (root / "sitemap-index.xml").is_file():
+        errors.append("sitemap index missing")
+    for path in root.glob("sitemap-*.xml"):
+        locations = ET.parse(path).findall(".//{*}loc")
+        if not locations or any(not (item.text or "").startswith(origin + "/") for item in locations):
+            errors.append(f"incorrect sitemap origin: {path.name}")
+    return tuple(errors)
+
+
 def main() -> int:
     """校验站点产物，任何失效目标均阻止发布。"""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, default=Path(__file__).resolve().parents[1] / "site")
     arguments = parser.parse_args()
-    errors = validate_site(arguments.site)
+    metadata = Path(__file__).resolve().parents[1] / "src/generated/product.json"
+    origin = json.loads(metadata.read_text(encoding="utf-8"))["origin"]
+    if not isinstance(origin, str) or not origin:
+        raise ValueError("missing site origin")
+    errors = validate_site(arguments.site, origin=origin) + validate_discovery(arguments.site, origin=origin)
     for error in errors:
         print(f"ERROR: {error}")
     if errors:

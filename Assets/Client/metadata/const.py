@@ -5,6 +5,7 @@
 APP_DESC    = r"Mind"
 APP_CN      = r"代理思维"
 APP_VERSION = r"1.3.2"
+DOCS_ORIGIN = "https://docs.appserverx.com"
 APP_YEAR    = r"2026"
 APP_LICENSE = r"Proprietary License"
 if (
