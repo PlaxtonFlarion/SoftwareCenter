@@ -5,13 +5,12 @@
 CLI、TUI 和 stdio MCP 的正式入口只装配 Eidos。进程组合根提供宿主工具、工作区和配置，
 `ApplicationHost` 持有本地会话适配器，`run_root_turn` 只依赖 `ExecutionKernel`。
 普通对话、只读审查和子任务使用同一种本地执行内核。宿主不启动第二套模型循环。
-下文的线上协议、远端观察、报告和回放约束仅适用于独立的协议适配器及其契约测试。
 
 - 宿主持有工作区、会话标识、交互、工具注册、审批和转录。内核持有线程、模型请求和内建工具。
 - 每轮按当前配置启动 stdio 进程。线程关联以工作区、会话 CID 和 SID 为键，恢复时重新设置权限及动态工具。
 - 用户提交前先登记持久化回执。断开时按同一线程和轮次读取历史，不自动重发未知结果。
 - 模型只接收任务输入、明确的上下文和工具描述。供应商密钥通过受限的进程环境传递。
-- 主动取消先请求内核中断，再关闭 SDK 和宿主输出。清理会话先确认内核删除，再提交本地删除计划。
+- 取消时请求内核中断并释放 SDK 和宿主输出。清理会话先保存删除计划，再核验内核删除，最后清理本地数据。
 
 本文是客户端的架构权威，只定义客户端内部职责、包边界、依赖方向、状态所有权、
 生命周期和稳定不变量。需求、修复和重构必须先符合本文，再进入实现。
@@ -57,7 +56,7 @@ main.py
 | `main.py`         | 稳定进程入口和具体工厂选择                   | 领域规则、前端状态、隐式服务定位  |
 | `composition.py`  | 组装应用宿主、运行资源和公开能力             | 业务分支、协议解析、UI 逻辑       |
 | `agent/`          | 本地代理的领域、用例、编排、端口和持久事实   | 具体 UI、配置路径、HTTP 实现      |
-| `protocol/`       | 可供多前端复用的 `runtime.v1` wire SDK        | 本地运行生命周期、UI 和配置策略   |
+| `protocol/`       | 宿主共享数据、可选服务和订阅协议             | 本地运行生命周期、UI 和配置策略   |
 | `frontends/`      | CLI、TUI、stdio MCP、Subscription 和终端适配 | Run/Effect 权威状态、具体能力组装 |
 | `infrastructure/` | 配置、平台、持久化、服务、工作区和外部实现   | 前端状态、线上 Turn 权威状态      |
 | `sidecars/`       | 随客户端发布的隔离子进程入口和固化资产       | 运行编排、审批决定、线上协议语义  |
@@ -94,7 +93,7 @@ agent/
 - `agent.application` 协调领域规则与端口，不拥有事件循环、连接、进程或 UI 控件。
 - `agent.harness` 拥有 Session、Run、Agent、Hook、Tool、MCP 和 Subscription 的并发与关闭。
 - `agent.stores` 拥有本地事实、CAS 和幂等边界；Store 接收已解析路径或连接。
-- `agent.capabilities` 实现本机能力，`agent.adapters` 隔离线上协议和外部代理变化。
+- `agent.capabilities` 实现本机能力，`agent.adapters` 隔离 Eidos SDK 与可选服务的变化。
 
 跨层契约使用 `Protocol`、ABC、dataclass 或具名结果。创建方负责关闭生命周期；可空依赖
 只表示真实可选能力，不作为未注入时的兼容回退。第三方对象必须在 adapter 边界转换，不能
@@ -164,10 +163,10 @@ stores / capabilities / adapters / infrastructure / frontends
 | 范围         | 稳定身份                                      | 序号或幂等键                                    |
 |--------------|-----------------------------------------------|-------------------------------------------------|
 | 本地运行时   | `session_id`、`run_id`                        | `command_id`、`idempotency_key`、Run `sequence` |
-| 线上协议     | `cid`、`sid`、`turn_id`、`attempt`、`item_id` | `request_id`、`client_message_id`、`event_seq`  |
+| 本地内核     | 工作区、`cid`、`sid`、线程 ID                  | `turn_id`、SDK 回执、内核轮次 ID                |
 | Subscription | 订阅 `session_id`、任务 `call_id`             | `message_id`、`seq`、`last_acked_seq`           |
 
-这些身份和序号不得互相赋值或比较。Adapter 显式保存映射，不依赖字符串碰巧相等。
+本地命令使用 `TurnCoordinates` 保存会话和轮次坐标。审查从冻结目标提取同一组坐标。SDK 回执负责将宿主轮次映射到内核轮次。
 
 所有主动执行入口最终映射为同一应用命令链：
 
@@ -176,7 +175,7 @@ frontend adapter
   -> immutable Command
   -> Session command queue
   -> Run actor
-  -> model / tool / approval ports
+  -> ExecutionKernel / Eidos SDK / host callbacks
   -> durable event and projection
   -> frontend adapter
 ```
@@ -184,29 +183,23 @@ frontend adapter
 Command 入队前必须冻结完整语义、会话创建或续用意图和 `exec_env`。重试与安全 redispatch 复用原快照；相同幂等键
 和相同语义返回既有结果，不同语义产生冲突。
 
-Review 使用独立 `SubmitReviewCommand`，在本地 Run 入账前冻结 target、Git workspace、execution、
-environment、`session_mode`、`request_id` 和远端 Turn 坐标。执行与恢复上下文均使用冻结的
-`session_mode`。确认登记后只观察既有 Turn；冷恢复对已登记项执行
-attach/replay，对尚未开始网络操作的 queued Review 以原 Command 安全 redispatch，不把它恢复
-成普通 message 或重新打开旧菜单。
-
-Review 复用工作区的 `exec_command` 和 `write_stdin`，按需读取 diff、仓库指令和相关文件；
-工具目录在提交时冻结，命令执行使用 `read-only` 沙箱和 `never` 审批策略。
+审查使用独立 `SubmitReviewCommand`。Git 适配器先解析目标和合并基点，命令保存审查目标、
+会话坐标、模式和本地环境快照。模型配置在执行时解析，命令中不保存工具目录、模型请求或凭据。
+审查跳过宿主 MCP 会话和工具发现，使用内核的 `read-only` 沙箱和 `never` 审批策略。
 
 ### 单写者与终态
 
 每个 Session 只有一个状态写入者。调用方提交 Command，不直接修改 Session、Run、计划、工具
 或审批状态。并发输入、取消、审批和恢复均经命令队列或具名 mailbox 协调。
 
-Run 终态不可离开。连接关闭、展示完成、HTTP 回执、任务取消、SSE EOF 或异常文本都不能替代
-逻辑终态事实。
+Run 终态由持久化的执行结果决定。连接关闭、展示完成和异常文本都不能充当成功回执。
 
 ### 待发送输入与运行恢复
 
 pending input 由 TUI Session actor 持有，中断后恢复编辑器。
 
 会话所有者先持久化命令和轮次坐标，执行适配器在向内核提交前占用幂等键。
-恢复时仅对明确未执行的普通输入恢复草稿。排队中的只读审查保留原始目标和工作区。
+仅对明确未执行的普通输入恢复草稿。排队中的审查保留原始目标及会话模式。
 已提交的任务先读本地转录，再用同一线程的 SDK 回执对账。结果不明时保留门禁，禁止重复投递。
 
 ## 执行与传输
@@ -256,7 +249,7 @@ Hook 复用活动时钟，延迟显示并按单次运行的单调时钟计时；
 TUI 的相邻 `computer` 调用由单个 OutputSession 的展示适配器归并，完整调用记录保持顺序。
 动态区块复用正文尾部；指示符只消费既有活动所有者的时钟，工具与模型等待在该区块内交接。
 正文、其他展示和回合终态提交静态摘要；人工审批与回放暂停动画。分组只改变展示，不能
-把调用完成等同于任务成功，也不能把本地停止观察等同于远端动作取消。
+把调用完成等同于任务成功，也不能把本地停止观察等同于内核已中断。
 提交相邻分组不会结束 OutputSession 的终态观察；会话关闭封闭尚在等待正文交接的展示。
 未完成的已提交分组保留调用到稳定记录的映射，迟到结果原位补齐，回合结束后释放映射。
 
@@ -269,12 +262,9 @@ TUI 的相邻 `computer` 调用由单个 OutputSession 的展示适配器归并�
 退出快照由根会话 owner 在清空投影前冻结，经既有 conversation 边界交给
 `finalize_application`，在统一收尾成功并释放终端后消费一次；命令不各自打印摘要，也不为
 展示保留已删除会话的存储。快照区分可恢复、归档、删除完成及未决删除，后者保留原请求身份；
-只有远端终态或删除回执能确认相应观察对象停止，本地结束不隐含远端停止。新身份清除旧候选，
-恢复其他会话的删除不改写当前快照。统一输出独立判定可靠用量、可恢复身份、归档和未决删除，
-恢复命令分行展示；尚未确认远端停止时标注当前已知用量与远端状态。具体语义见
+新身份清除旧候选，恢复其他会话的删除不改写当前快照。退出摘要分别判断用量是否可靠、
+会话能否恢复以及删除是否完成。具体语义见
 [上下文用量客户端契约](docs/context-usage-protocol.md#退出摘要契约)。
-恢复 adapter 将明确的访问拒绝作为具名失败事实交给 Root，由 Root 撤销对应身份的恢复指引；
-网络故障和过期查看令牌不推断权限撤销，旧身份的失败不得影响当前身份。
 
 ### 终端能力
 
@@ -399,7 +389,7 @@ Reducer 是纯状态转换；Coordinator 独占 timer、lease、replay 抑制和
 
 自动压缩以 `ContextCompactionChanged` 进入同一个活动通道，按 scope、Item、水位和代次
 归约。Coordinator 持有每个活动 Item 的本地观察时钟；审批和同进程恢复只抑制画面，
-不扣除远端继续执行的时间，冷恢复在追平后开始观察计时。压缩计时不重置整轮等待时钟。
+压缩计时不重置整轮等待时钟。
 手动压缩属于前台操作屏障，使用具名 `CompactionActivitySnapshot` 和操作活动槽，
 不创建 OutputSession 或伪 Turn；fork/backtrack 使用通用操作槽。
 
@@ -446,10 +436,8 @@ Turn 表面遵循以下不变量：
 
 ## 工具、审批与 Effect
 
-单个 Turn 的工具分派器拥有顺序执行任务和完成 mailbox；事件消费所有者在等待工具期间继续
-处理输入确认、控制和远端终态，并归约工具异常。工具批次完整性、调用去重和 Effect 对账仍
-经过原有账本。权威终态或观察结束时回收执行任务，完成本地清理后才交还输入调度。
-空终端轮询的等待活动由 Harness 从实际执行开始配对释放，直接调用与嵌套调用共用此路径。
+Eidos 调度内建工具，通过 SDK 回调申请宿主能力。宿主根据本轮工具目录校验调用，
+交由工作区或外部 MCP 实现。回调等待期间可以处理中断。完成或取消后关闭本轮资源。
 
 ```text
 model intent
@@ -459,7 +447,7 @@ model intent
   -> durable effect preparation
   -> capability / infrastructure execution
   -> typed result
-  -> protocol delivery and reconciliation
+  -> SDK callback and reconciliation
 ```
 
 核心规则：
@@ -472,7 +460,7 @@ model intent
 - 外接 MCP 控制以运行实例、工作区和原始配置键定位；连接及工具路由由 infrastructure 的逐服务 owner 维护，资源栈必须在进入它的任务中退出。
 - TUI 通过 Harness owner 的类型化快照与控制请求读取和管理外接 MCP；单服务目标、全量目标及取消导航彼此独立。菜单只产生单服务请求，直接命令显式选择全量；前端不读取 SDK 工具组或自行解析配置推断连接状态。
 - 配置启用、连接状态和工具数量是不同事实。已观察到断线时撤下该连接的工具；清理未确认时保留资源所有权，不建立重叠连接。
-- Harness 通过 MCP owner 的使用范围注入工具来源，根 Turn、子代理、Subscription、Review 与 Hook 共同持有冻结目录。runtime 原子记录逐服务引用并检查交互关闭；有引用时 stop/restart 返回 busy，补启动只进入后续目录。
+- Harness 通过 MCP owner 的使用范围注入工具来源，根 Turn、子代理、Subscription 与 Hook 共同持有冻结目录。runtime 原子记录逐服务引用并检查交互关闭；有引用时 stop/restart 返回 busy，补启动只进入后续目录。
 - 全量 start/force 保留既有连接；本批 required 判定完成后才发布新增目录，失败只回收本批。最终关闭及工作区移交禁止新引用和迟到发布，等待消费者释放；失败资源继续由 Harness owner 持有并重试。
 - 可选服务的前台等待预算由既有 runtime 与连接组归约，预算到期后启动任务继续归原 group 所有；重复预热借用同一启动，不重置期限。连接并发上限跨批次共享，关闭收束包括排队与预检任务。后续成功只加入新的工具使用范围。
 - `infrastructure.mcp.catalog_cache` 是单 runtime 的内存派生缓存，按工作区、原始服务键、有效配置和 OAuth 凭据代际隔离，受容量、字节数与 TTL 限制。缓存不持有连接或后台任务，退休时清空；配置失效、认证变化和连接失败禁止继续复用。
@@ -487,27 +475,22 @@ model intent
 - `/v1/tools/results` 只发送正式协议字段，不携带工作区、Sidecar 或 UI 私有状态。
 - CLI JSON 输出使用 ASCII 转义保存完整 Unicode 值，避免 Windows 非 UTF-8 管道因 emoji
   编码失败而中断工具交付；JSON 解码后还原原始文本，此规则独立于线上 NUL 投影。
-- 工具结果投递前在既有本地执行账本保存原始结果与冻结请求，普通读取工具也使用此路径。
-  取消必须等待已完成结果的落盘收敛。协议 SDK 统一投影可见 NUL，并保持参数和身份不变；
-  工具交付层拥有补交重试，明确的服务端 `retryable=false` 优先于 HTTP 状态。
-  结果按紧凑 UTF-8 JSON 预算预检：完整信封 16 MiB、普通内容 2 MiB、单个内联图片解码后
-  8 MiB；图像编码在冻结请求前完成，补交不改写内容。不可重试交付错误保留原因和追踪标识，
-  TUI 停止自动 attach，保持恢复门禁直到显式重试或退出，不合成远端终态。
-- 回放先查询远端：已收到或调用已终结则收束；仍等待且本地有确定结果则补交原请求，
-  不再次执行工具；未知效果按既有 reconciliation 处理。本地结果随执行账本保留，不能覆盖远端终态。
+- 动态工具结果经 SDK 回调返回。调用方对照工具目录、调用身份和审批范围校验参数。
+- 提交前登记回执。连接中断后使用相同线程与轮次核对历史，结果未知时保留恢复门禁。
+  恢复路径不重新执行工具，不根据终端输出推断调用成功。
 
 ## 持久化与恢复
 
 | 事实                 | 所有者                                                    | 恢复原则                                  |
 |----------------------|-----------------------------------------------------------|-------------------------------------------|
 | Run、Command、Event  | `agent.stores.runs`                                       | 幂等写入、单调事件、终态不可离开          |
-| Remote Turn request  | `agent.stores.runs`                                       | 网络前冻结，按原坐标 attach/replay        |
+| 内核线程与提交回执   | `ThreadBinding` 与 SDK `ReceiptStore`                      | 按工作区和轮次映射核对内核历史            |
 | Agent graph、mailbox | `agent.stores.agents`                                     | 活动投递可恢复，消息身份稳定              |
 | Session cursor       | `agent.stores.sessions`                                   | 只保存本地会话索引和分支事实              |
 | Transcript           | `agent.domain.transcripts` + `infrastructure.persistence` | 值契约与 IO 分离，损坏可观测              |
 | Approval             | `agent.stores.approvals`                                  | 首个决定权威，重复请求幂等                |
 | Effect               | `agent.stores.effects`                                    | prepared、committed、unknown 等事实可对账 |
-| 工具结果证据         | `agent.stores.effects` 的同一执行账本                     | 按 cid、sid、call_id 保存并补交原请求     |
+| 工具结果证据         | `agent.stores.effects`                                    | 保留本地调用身份和执行事实                |
 
 恢复只从持久事实和安全点开始。Redis、当前连接、前端缓存和日志都不是 authority。已提交事件
 不得丢失，未确认效果不得重复执行，无法确定的结果必须显式对账。
@@ -583,10 +566,13 @@ generation、片段位置、摘要和清理事实，另一个逐目标 SQLite �
 分别持有增量状态，系统读取块不构成字符边界。只有完整字符或 EOF 收束后的文本才能进入
 workspace 和 frontend，展示层不得再次猜测进程输出编码。
 
-Sandbox sidecar 的父控制终端隔离由 `infrastructure.platform` 在启动时建立：Windows 使用
-无控制台启动，POSIX 使用独立会话；标准输入、协议输出和诊断 stderr 经各自管道传递。
-命令中断和关闭经 sidecar 协议交付，交互命令的 PTY 由 sidecar 单独创建，不能依赖前端终端的
-进程组信号。正常关闭和父进程退出造成的 IPC 断开均须收束 sidecar 及其命令进程。
+Eidos 负责模型调用的内建命令和文件操作。宿主的 `ProcessSessionManager` 负责用户直接发起的 Shell、
+后台输出和进程清理。宿主工作区工具的受限命令通过同一个 Eidos 程序的 `command/exec` 执行，
+独立连接不携带模型配置。内核不可用时拒绝受限操作。Eidos 的内建命令不经宿主重复分派。
+
+受限命令通过 SDK 连接提交，标准输出、错误输出和终态按进程身份收束。内核负责 PTY 的
+创建、输入、尺寸调整与终止。连接意外断开时保留结果未知状态，不切换到完整权限或重放命令。
+Windows 受限令牌仅支持缓冲输出，交互式 PTY 请求在执行前拒绝。
 
 进程管理器独立持有后台命令及原始 `cid/sid/turn_id/call_id`。进程退出并收束输出后发布只读
 完成快照；模型轮询消耗的增量缓冲与展示缓冲分离。完成事实按进程会话容量有界保留，已退出
@@ -617,6 +603,10 @@ Sandbox sidecar 的父控制终端隔离由 `infrastructure.platform` 在启动�
 JavaScript REPL 是本地执行能力，稳定工具名为 `js_repl` 和 `js_repl_reset`。Application 负责
 参数、授权和结果投影；Harness 负责会话生命周期；`infrastructure.sidecars.javascript` 负责
 进程、私有 IPC 和固化资产；`sidecars/js_repl` 只保存随产品发布的运行时文件。
+
+仅当本轮目录包含启用的内置脚本工具时，宿主才向 Eidos 注册脚本回调。外部工具不能占用
+脚本工具名。脚本的嵌套调用限于本轮已导出的扩展、受策略保护的进程操作和图片读取。
+顶层工具的开始与终态由 Eidos 事件生成，回调只交付工具结果和 Hook 反馈。
 
 Sidecar 必须满足：
 

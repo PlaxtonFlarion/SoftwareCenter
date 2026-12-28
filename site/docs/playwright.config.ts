@@ -20,7 +20,8 @@ export default defineConfig({
     { name: 'mobile-dark', use: { viewport: { width: 390, height: 844 }, isMobile: true, colorScheme: 'dark' } },
   ],
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4321',
+    // 保持预览进程在前台，由 Playwright 统一启动和关闭。
+    command: 'npm run preview -- --host 127.0.0.1 --port 4321 --ignore-lock',
     url: 'http://127.0.0.1:4321',
     reuseExistingServer: !process.env.CI,
   },

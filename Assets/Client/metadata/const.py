@@ -45,6 +45,7 @@ Version [bold #FFD75F]{APP_VERSION}[/] :: Licensed software. Authorization requi
 
 SCHEMATIC       = r"schematic"
 SUPPORTS        = r"supports"
+KERNEL          = "kernel"
 STRUCTURE       = r"Structure"
 WORKSPACE_DIRECTORY = "Workspace"
 R_TOTAL_TAG     = "Run"

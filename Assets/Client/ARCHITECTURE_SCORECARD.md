@@ -1,8 +1,9 @@
 # Agent Runtime
 
-## Architecture Review & Scorecard
+## 历史评审 · Architecture Review & Scorecard
 
-> 本文是阶段性架构评审与成熟度记录，不定义 Architecture Truth。系统级职责与边界以
+> 本文保留迁移到 Eidos 之前的评审结论。下文的远端执行、事件回放和评分仅适用于当时的架构。
+> 当前系统级职责与边界以
 > [ARCHITECTURE_SYSTEM.md](ARCHITECTURE_SYSTEM.md) 为准，客户端内部架构以
 > [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
 

@@ -26,7 +26,7 @@
       "target": "architecture-scorecard.md",
       "section": "开发者",
       "label": "架构评分卡",
-      "summary": "阶段性架构评审、成熟度评分与后续验证重点，不定义架构事实。"
+      "summary": "保留迁移至 Eidos 之前的评审和评分。当前职责与边界见系统架构和客户端架构。"
     },
     {
       "source": "LICENSE.md",
