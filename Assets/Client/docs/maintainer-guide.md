@@ -40,6 +40,9 @@
   `https://auth.tools.local/issuer` 和 `tool-service-mcp` 校验签发者和受众。两端需要配套升级。
 - Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 平台包将
   macOS 应用放到 `applications/Client.app`。安装器和官网的署名取自 `metadata.const.AUTHOR`。
+- npm 工作区使用 `packages/launcher`、`packages/runtime-win32` 和 `packages/runtime-darwin`。
+  构建时 `Structure` 只保留空的 `Workspace`。运行记录位于用户状态目录的
+  `reports/Run_<标识>/Recovery/`，终端输出和诊断日志分别写入 `output.log` 和 `debug.log`。
 - 官网源码位于 `website/docs/`。发布流程向公共仓库的 `site/docs/` 同步，Cloudflare Pages 以此为构建根目录。
 
 ## 维护范围

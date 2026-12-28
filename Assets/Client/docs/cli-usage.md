@@ -466,7 +466,7 @@ required = false
 缓存失效不会修改已冻结 Turn 的工具描述或自动重放调用。
 
 子进程 stderr 按服务记录为 `external_mcp.stdio.stderr` 事件，写入本次运行的
-`mind.debug.log`，不直接输出到交互终端。诊断会隐藏 URL 凭据和常见 token/password 字段；
+`debug.log`，不直接输出到交互终端。诊断会隐藏 URL 凭据和常见 token/password 字段；
 超过 4096 字节的单行只记录省略标记。连接关闭时读取任务随 owner 回收，并记录剩余的有界尾部。
 
 stdio 协议 stdout 的单帧上限为 8 MiB（不含换行符），在 JSON 解码前检查；持续不换行的输出

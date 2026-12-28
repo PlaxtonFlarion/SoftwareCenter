@@ -42,17 +42,14 @@ Version [bold #FFD75F]{APP_VERSION}[/] :: Licensed software. Authorization requi
 {'-' * 59}
 """
 
-LIC_FILE        = f"{APP_NAME}_signature.lic"
 SCHEMATIC       = r"schematic"
 SUPPORTS        = r"supports"
 STRUCTURE       = r"Structure"
-SRC_OPERA_PLACE = "Workspace"
-SRC_TOTAL_PLACE = "Reports"
-PREF            = f"{APP_NAME}_pref.json"
-R_TOTAL_TAG     = r"PM"
+WORKSPACE_DIRECTORY = "Workspace"
+R_TOTAL_TAG     = "Run"
 R_COLLECTION    = "Collection"
 R_RECOVERY      = "Recovery"
-R_LOG_FILE      = f"{APP_NAME}.log"
+R_LOG_FILE      = "output.log"
 
 SHOW_LEVEL = r"INFO"
 NOTE_LEVEL = r"DEBUG"
