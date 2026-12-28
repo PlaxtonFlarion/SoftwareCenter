@@ -25,12 +25,22 @@
 2. 在各平台执行 `python build.py`。Windows 由构建生成 `build/installer/product.iss` 和向导文案，
    再编译 `build.iss`。macOS 执行 `bash build.sh` 生成对应显示名和版本的 DMG。
 3. 执行 `npm --prefix npm run sync:product` 同步三份包清单的版本与依赖版本。包描述保持中性，单独改显示名无需改清单。发布时使用
-   `npm --prefix npm run sync:applications` 同步本机产物。执行 `npm --prefix website/mind run build`
+   `npm --prefix npm run sync:applications` 同步本机产物。执行 `npm --prefix website/docs run build`
    验证官网，并运行 `python -m pytest tests/distribution tests/website -q`。
 
 改名保留 `mind`、`@craftline/mind`、`MIND_HOME`、`MIND_STATE_HOME`、原配置和凭据路径，
 以及协议注册名、发布主体、安装目录、安装器 AppId、macOS Bundle ID 和发布地址。
 许可证中的历史署名独立维护。上述标识若需迁移，应单独验证升级和跨版本兼容性。
+
+### 发布时需要对齐的标识
+
+- 客户端以 `agent-client` 注册服务并签名请求。请求头 `X-App-ID`、令牌中的 `app`、查询参数
+  `a` 和运行库清单的 `host` 必须一致。发布前确认服务端已登记该客户端标识。
+- 本地工具服务注册名为 `tool-service`，MCP 端点为 `/tools/mcp`。客户端和服务端使用
+  `https://auth.tools.local/issuer` 和 `tool-service-mcp` 校验签发者和受众。两端需要配套升级。
+- Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 平台包将
+  macOS 应用放到 `applications/Client.app`。安装器和官网的署名取自 `metadata.const.AUTHOR`。
+- 官网源码位于 `website/docs/`。发布流程向公共仓库的 `site/docs/` 同步，Cloudflare Pages 以此为构建根目录。
 
 ## 维护范围
 - 执行边界：主动模型轮次与 `agent` 订阅
@@ -99,7 +109,7 @@ Server contract + protocol/schema + protocol/client
 - `ARCHITECTURE_SYSTEM.md`：客户端、AppServer 与 Fabric 的系统级唯一架构权威
 - `ARCHITECTURE.md`：客户端内部唯一架构权威，受系统架构约束
 - `ARCHITECTURE_SCORECARD.md`：阶段性架构评审与成熟度记录，不定义架构事实
-- `docs/README.md`：长文档索引，由 `website/mind/docs_manifest.json` 生成
+- `docs/README.md`：长文档索引，由 `website/docs/docs_manifest.json` 生成
 - `docs/playbook.api.md`：接口约定与协议说明
 - `docs/playbook.load.md`：云端压测、异步任务与结果收束边界
 - `docs/playbook.media.md`：媒体命令与链路
@@ -108,16 +118,16 @@ Server contract + protocol/schema + protocol/client
 - `docs/cli-usage.md`：全部 CLI 命令、选项和组合规则的权威参考
 - `docs/agent-mode.md`：订阅模式说明
 - `docs/architecture.md`：产品背景、使用入口、可选能力和生态介绍，不定义架构事实
-- `website/mind/src/`：Astro + Starlight 展示组件、样式与站点入口页
-- `website/mind/docs_manifest.json`：官网生成层的正文清单与专题摘要
-- `website/mind/scripts/check_docs.py`：命令覆盖、manifest 和生成页链接校验
-- `website/mind/scripts/check_site.py`：实际构建 HTML 的文件、资源、锚点和正式域名校验
-- `website/mind/CLOUDFLARE.md`：Cloudflare Pages 部署说明
+- `website/docs/src/`：Astro + Starlight 展示组件、样式与站点入口页
+- `website/docs/docs_manifest.json`：官网生成层的正文清单与专题摘要
+- `website/docs/scripts/check_docs.py`：命令覆盖、manifest 和生成页链接校验
+- `website/docs/scripts/check_site.py`：实际构建 HTML 的文件、资源、锚点和正式域名校验
+- `website/docs/CLOUDFLARE.md`：Cloudflare Pages 部署说明
 
 维护原则：
 - 用户入口变重时，优先下沉到 `docs/`
 - 维护者说明不要反向塞回 README
-- `website/mind/src/content/docs/generated/` 和 `src/generated/` 只当生成产物看，不要手改
+- `website/docs/src/content/docs/generated/` 和 `src/generated/` 只当生成产物看，不要手改
 - slash 命令只在 `docs/interactive-mode.md` 维护完整说明，CLI 命令只在 `docs/cli-usage.md` 维护完整说明；README 和官网入口页只保留摘要
 
 ## 文档维护约定
@@ -168,7 +178,7 @@ Server contract + protocol/schema + protocol/client
 
 当前同步目标：
 ```text
-SoftwareCenter/Assets/Mind/
+SoftwareCenter/Assets/Client/
   ├── README.md
   ├── ARCHITECTURE_SYSTEM.md
   ├── ARCHITECTURE.md
@@ -178,7 +188,7 @@ SoftwareCenter/Assets/Mind/
   ├── metadata/const.py
   └── docs/
 
-SoftwareCenter/site/mind/
+SoftwareCenter/site/docs/
   ├── astro.config.mjs
   ├── package.json
   ├── package-lock.json
@@ -190,10 +200,10 @@ SoftwareCenter/site/mind/
 命令或文档变更后的本地校验顺序：默认检查覆盖命令、全部 `docs/` 正文的清单登记及本地文档链接；生成后检查确认实际发布页面可达。
 
 ```bash
-python website/mind/scripts/check_docs.py
-python website/mind/scripts/sync_docs.py
-python website/mind/scripts/check_docs.py --generated
-cd website/mind
+python website/docs/scripts/check_docs.py
+python website/docs/scripts/sync_docs.py
+python website/docs/scripts/check_docs.py --generated
+cd website/docs
 npm ci
 npm run build
 npx playwright install chromium
@@ -203,12 +213,12 @@ npm test
 维护要求：
 - README 和 `docs/README.md` 必须使用仓库内相对路径，不要写本机绝对路径
 - 如果新增 `docs/*.md`，要确认：
-  - `website/mind/docs_manifest.json` 已补清单
-  - 运行 `website/mind/scripts/sync_docs.py` 后，`docs/README.md` 已自动补索引
+  - `website/docs/docs_manifest.json` 已补清单
+  - 运行 `website/docs/scripts/sync_docs.py` 后，`docs/README.md` 已自动补索引
   - README 是否需要补入口
   - 同步后相对路径仍可达
-- 如果改了 `website/mind/`，要确认同步后仍映射到 `SoftwareCenter/site/mind/`
-- 如果改了正文文档结构，记得同步检查 `website/mind/docs_manifest.json`
+- 如果改了 `website/docs/`，要确认同步后仍映射到 `SoftwareCenter/site/docs/`
+- 如果改了正文文档结构，记得同步检查 `website/docs/docs_manifest.json`
 - 文档 PR 会运行发布契约、实际建站、文件与锚点校验，以及桌面和手机深浅主题下的搜索、键盘与无障碍验收；PR 校验不使用公共仓库凭据，也不执行同步
 - `main` 的同步 workflow 依赖文档校验成功，再生成并校验页面、复制官网壳到公共仓库；同步入口在清理旧产物前校验发布清单和源文档链接
 

@@ -30,7 +30,7 @@ mind doctor
 `mind doctor` 只读检查本地配置、外部 MCP 配置和运行组件，不会启动服务或访问网络。
 
 如果提示找不到 `mind`，重新打开终端，再确认 npm 全局可执行文件目录已加入 `PATH`。
-通过安装包使用时，检查安装目录下的 `MindEngine` 是否在 `PATH` 中。
+通过安装包使用时，检查安装目录下的 `ClientRuntime` 是否在 `PATH` 中。
 
 ## 配置模型
 

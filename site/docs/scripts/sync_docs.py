@@ -49,7 +49,7 @@ def resolve_roots() -> tuple[Path, Path]:
     site_root = script.parents[1]
     repo_root = script.parents[3]
 
-    assets_root = repo_root / "Assets" / "Mind"
+    assets_root = repo_root / "Assets" / "Client"
     if assets_root.exists():
         return assets_root, site_root
 
@@ -214,7 +214,7 @@ def render_site_metadata(source_root: Path, site_root: Path) -> None:
     """从产品常量生成展示元数据，不导入客户端运行时。"""
     source = source_root / "metadata" / "const.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))
-    fields = {"APP_DESC": "name", "APP_CN": "nameZh", "APP_YEAR": "year"}
+    fields = {"APP_DESC": "name", "APP_CN": "nameZh", "APP_YEAR": "year", "AUTHOR": "author"}
     values: dict[str, str] = {}
     for node in tree.body:
         if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Constant):

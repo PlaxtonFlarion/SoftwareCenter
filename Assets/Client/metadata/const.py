@@ -25,18 +25,18 @@ APP_URL = r"https://github.com/PlaxtonFlarion/SoftwareCenter"
 
 # 既有命令、存储命名空间、协议注册名与发布主体独立于显示名。
 APP_NAME = "mind"
-SERVICE_NAME = "Mind"
-PUBLISHER = "Mind Technologies Inc."
-WINDOWS_ENGINE = "MindEngine"
+SERVICE_NAME = "agent-client"
+PUBLISHER = AUTHOR
+WINDOWS_ENGINE = "ClientRuntime"
 MACOS_BUNDLE_ID = "Mind"
 WINDOWS_ICON = "schematic/resources/icons/app_windows_icn.ico"
 MACOS_ICON = "schematic/resources/images/macos/app_macos_icn.png"
 
-COPYRIGHT = f"Copyright (C) {APP_YEAR} {APP_DESC}. All rights reserved."
+COPYRIGHT = f"Copyright (C) {APP_YEAR} {AUTHOR}. All rights reserved."
 
 DECLARE = f"""\
 [bold][bold #00D7AF]>>> {APP_DESC} :: {APP_CN} <<<[/]
-[bold #FF8787]Copyright (C)[/] {APP_YEAR} {APP_DESC}. All rights reserved.
+[bold #FF8787]Copyright (C)[/] {APP_YEAR} {AUTHOR}. All rights reserved.
 Version [bold #FFD75F]{APP_VERSION}[/] :: Licensed software. Authorization required.
 {'-' * 59}
 """
@@ -45,12 +45,12 @@ LIC_FILE        = f"{APP_NAME}_signature.lic"
 SCHEMATIC       = r"schematic"
 SUPPORTS        = r"supports"
 STRUCTURE       = r"Structure"
-SRC_OPERA_PLACE = "Mind_Mix"
-SRC_TOTAL_PLACE = "Mind_Report"
+SRC_OPERA_PLACE = "Workspace"
+SRC_TOTAL_PLACE = "Reports"
 PREF            = f"{APP_NAME}_pref.json"
 R_TOTAL_TAG     = r"PM"
-R_COLLECTION    = "Mind_Collection"
-R_RECOVERY      = "Mind_Recovery"
+R_COLLECTION    = "Collection"
+R_RECOVERY      = "Recovery"
 R_LOG_FILE      = f"{APP_NAME}.log"
 
 SHOW_LEVEL = r"INFO"

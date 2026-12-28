@@ -9,7 +9,7 @@
 | --- | --- |
 | Repository | `PlaxtonFlarion/SoftwareCenter` |
 | Production branch | `main` |
-| Root directory | `site/mind` |
+| Root directory | `site/docs` |
 | Build command | `npm ci && npm run build` |
 | Build output directory | `site` |
 | Node.js | `.node-version` 指定的 `24.21.0`；如控制台设置了 `NODE_VERSION`，需与之保持一致 |
@@ -22,7 +22,7 @@ Pages 控制台的构建命令必须与本表一致；仓库文件不会自动�
 
 ```text
 SoftwareCenter/
-├── Assets/Mind/
+├── Assets/Client/
 │   ├── README.md
 │   ├── ARCHITECTURE_SYSTEM.md
 │   ├── ARCHITECTURE.md
@@ -31,7 +31,7 @@ SoftwareCenter/
 │   ├── LICENSE.md
 │   ├── metadata/const.py
 │   └── docs/
-└── site/mind/
+└── site/docs/
     ├── astro.config.mjs
     ├── package.json
     ├── package-lock.json
@@ -76,4 +76,4 @@ AppServer 首页的客户端入口链接到官网；AppServer `/docs` 保持 API
 4. 检查正式域名、裸域跳转、静态资源和搜索索引均可访问。
 
 构建失败时先看 Pages 日志中的具体步骤；若 `npm ci` 失败，核对 Node.js 和 lockfile；若正文生成失败，
-核对 `Assets/Mind` 与清单；若 HTML 校验失败，按报出的页面、资源或锚点修复源文档。
+核对 `Assets/Client` 与清单；若 HTML 校验失败，按报出的页面、资源或锚点修复源文档。

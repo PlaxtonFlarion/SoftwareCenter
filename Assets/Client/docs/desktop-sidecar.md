@@ -74,7 +74,7 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 `test_js_native_observation_and_reset`，同时验证生产注册表、审批账本、Node、C# 和重置。
 若执行环境阻止子进程管道或桌面访问，应在允许这些能力的测试环境运行，保留原错误证据。
 
-<a id="在-mind-中启用"></a>
+<a id="enable-in-client"></a>
 
 ## 在客户端中启用
 

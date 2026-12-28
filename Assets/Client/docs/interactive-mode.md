@@ -323,7 +323,7 @@ base_url = ""
 - 如果还没有可复制回复，会提示 `No agent response to copy`
 - 该指令不会发送给模型，也不会修改对话上下文
 
-<a id="helix-指令"></a>
+<a id="tool-service-commands"></a>
 
 ## 本地工具服务指令
 - `/helix-link`：检查或下载 runtime asset，启动或复用本地工具服务，并以默认 `app` 过滤器接入当前会话

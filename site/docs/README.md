@@ -25,9 +25,9 @@
 在仓库虚拟环境中使用 Python，并安装 `.node-version` 指定的 Node.js。
 
 ```bash
-python website/mind/scripts/check_docs.py
+python website/docs/scripts/check_docs.py
 python -m pytest tests/website -q
-cd website/mind
+cd website/docs
 npm ci
 npm run build
 npx playwright install chromium
