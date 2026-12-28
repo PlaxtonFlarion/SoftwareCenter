@@ -78,7 +78,7 @@ agent/
 ├── domain/         # 纯规则、身份、状态转换、权限和补丁模型
 ├── ports/          # 跨职责的最小能力契约
 ├── application/    # 用例、执行上下文、稳定结果和展示投影
-├── harness/        # Session、Run、Agent、Hook、Tool 的生命周期编排
+├── harness/        # Session、Run、Hook、宿主工具的生命周期编排
 ├── stores/         # 本地权威事实和幂等边界
 ├── capabilities/   # 本机能力实现
 ├── adapters/       # 线上协议和外部代理映射
@@ -91,7 +91,7 @@ agent/
 - `agent.domain` 只依据显式输入计算规则，不读取环境、文件、数据库或前端状态。
 - `agent.ports` 描述真实可替换能力和生命周期，不充当 Service Locator。
 - `agent.application` 协调领域规则与端口，不拥有事件循环、连接、进程或 UI 控件。
-- `agent.harness` 拥有 Session、Run、Agent、Hook、Tool、MCP 和 Subscription 的并发与关闭。
+- `agent.harness` 拥有 Session、Run、Hook、宿主工具、MCP 和 Subscription 的并发与关闭。
 - `agent.stores` 拥有本地事实、CAS 和幂等边界；Store 接收已解析路径或连接。
 - `agent.capabilities` 实现本机能力，`agent.adapters` 隔离 Eidos SDK 与可选服务的变化。
 
@@ -104,9 +104,9 @@ agent/
 `agent.harness.sessions.workspace_change.WorkspaceChange` 持有。`RootConversationSession`
 在旧目录结束旧会话后同步提交工作区，随后更新历史游标。切换收尾释放旧编码资源并重新
 建立外部 MCP；准备失败只释放待采用资源，提交后的清理错误不回退活动会话。
-项目 Skills 的发现及缓存以显式工作区为键，子代理只在会话边界更新后续提交的依赖。
-冻结 Turn 和已保存的子代理线程保留原始 cwd；恢复执行前校验与活动工作区一致，目录不同
-时拒绝继续执行并要求回到原目录，不能修改冻结快照来适配新的工具注册表。
+TUI 按工作区缓存技能选择列表。模型侧由 Eidos 发现、解析技能并注入上下文。适配器通过
+`skills/extraRoots/set` 注册内置目录，按 `skills/list` 返回的实际路径应用启用及禁用规则。
+冻结 Turn 保留原始工作目录，内核按照工作区和会话身份恢复相应线程。
 
 ## 依赖方向
 
@@ -204,7 +204,7 @@ pending input 由 TUI Session actor 持有，中断后恢复编辑器。
 
 ## 执行与传输
 
-- `agent/adapters/protocol/native.py` 持有每轮进程、工具清单、内核通知和回执。子任务使用独立输出会话。
+- `agent/adapters/protocol/native.py` 持有每轮进程、工具清单、内核通知和回执。子线程活动由内核通知投影到父会话。
 - `native_sessions.py` 按工作区和会话坐标绑定线程，只接受匹配活动轮次的追加输入。
 - 技能索引随本轮传入。内核确认启动后才开放追加输入。取消时中断该线程的具体轮次并释放控制句柄。
 - `protocol/schema` 保留宿主共享的数据契约。组件清单下载和可选订阅有独立的传输边界。
@@ -223,6 +223,9 @@ pending input 由 TUI Session actor 持有，中断后恢复编辑器。
 Application 只产出与 UI 工具包无关的展示值。前端负责交互、布局和渲染，不从原始 provider
 载荷、异常文本或日志重建业务语义。
 
+宿主本地工具目录只注册启用的桌面、JS REPL 及脚本嵌套使用的进程和图片工具。
+补丁写入、计划更新、权限申请和子代理工具由 Eidos 注册与执行。宿主按轮传入功能开关、并发和深度限制，并展示审批请求。
+子线程的创建、调度、消息投递和结束由 Eidos 管理。`/agent` 从会话转录读取活动，控制请求复用对应根轮次的客户端并核对父子关系。轮次退出即解绑。删除原生根线程时由内核级联删除其子树。
 内核的计划步骤和计划正文写入 `plan.updated`，客户端只负责展示与历史恢复，不将计划重发为助手回答。
 协作调用按内核条目标识合并开始和结果。子线程状态与调用本身的终态独立，调用成功不代表子任务已完成。
 
@@ -257,8 +260,9 @@ TUI 的相邻 `computer` 调用由单个 OutputSession 的展示适配器归并�
 未完成的已提交分组保留调用到稳定记录的映射，迟到结果原位补齐，回合结束后释放映射。
 
 手动压缩通过本地线程执行。提交后按同一线程的通知和历史确认结果，未确认时保留待核对状态，
-不重新提交。分支和新线程导入都使用归并编辑及替换标记后的本地消息。分支请求复用持久化的
-目标会话，删除源或目标时清除对应关联。
+不重新提交。分支通过 SDK 回执定位内核轮次，由 `thread/fork` 复制上下文。宿主只复制归并编辑
+及替换标记后的展示消息。未绑定内核线程的历史会话才在首次发送时导入。分支请求先占用
+请求标识，成功后复用持久化的目标会话。审查通过 `review/start` 进入同一轮次回执和事件队列。
 
 上下文用量由本地内核提供，根会话持有投影并按会话保存已确认的快照。TUI 订阅读取，
 关闭时解除订阅。工具会话由宿主按轮次管理，执行和显示都不创建远端事件报告连接。
@@ -463,7 +467,7 @@ model intent
 - 外接 MCP 控制以运行实例、工作区和原始配置键定位；连接及工具路由由 infrastructure 的逐服务 owner 维护，资源栈必须在进入它的任务中退出。
 - TUI 通过 Harness owner 的类型化快照与控制请求读取和管理外接 MCP；单服务目标、全量目标及取消导航彼此独立。菜单只产生单服务请求，直接命令显式选择全量；前端不读取 SDK 工具组或自行解析配置推断连接状态。
 - 配置启用、连接状态和工具数量是不同事实。已观察到断线时撤下该连接的工具；清理未确认时保留资源所有权，不建立重叠连接。
-- Harness 通过 MCP owner 的使用范围注入工具来源，根 Turn、子代理、Subscription 与 Hook 共同持有冻结目录。runtime 原子记录逐服务引用并检查交互关闭；有引用时 stop/restart 返回 busy，补启动只进入后续目录。
+- Harness 通过 MCP owner 的使用范围注入工具来源，根 Turn、Subscription 与 Hook 共同持有冻结目录。runtime 原子记录逐服务引用并检查交互关闭；有引用时 stop/restart 返回 busy，补启动只进入后续目录。
 - 全量 start/force 保留既有连接；本批 required 判定完成后才发布新增目录，失败只回收本批。最终关闭及工作区移交禁止新引用和迟到发布，等待消费者释放；失败资源继续由 Harness owner 持有并重试。
 - 可选服务的前台等待预算由既有 runtime 与连接组归约，预算到期后启动任务继续归原 group 所有；重复预热借用同一启动，不重置期限。连接并发上限跨批次共享，关闭收束包括排队与预检任务。后续成功只加入新的工具使用范围。
 - `infrastructure.mcp.catalog_cache` 是单 runtime 的内存派生缓存，按工作区、原始服务键、有效配置和 OAuth 凭据代际隔离，受容量、字节数与 TTL 限制。缓存不持有连接或后台任务，退休时清空；配置失效、认证变化和连接失败禁止继续复用。
@@ -488,7 +492,7 @@ model intent
 |----------------------|-----------------------------------------------------------|-------------------------------------------|
 | Run、Command、Event  | `agent.stores.runs`                                       | 幂等写入、单调事件、终态不可离开          |
 | 内核线程与提交回执   | `ThreadBinding` 与 SDK `ReceiptStore`                      | 按工作区和轮次映射核对内核历史            |
-| Agent graph、mailbox | `agent.stores.agents`                                     | 活动投递可恢复，消息身份稳定              |
+| 子线程及消息队列 | Eidos | 客户端按线程标识投影活动，旧图仅在删除历史会话时读取 |
 | Session cursor       | `agent.stores.sessions`                                   | 只保存本地会话索引和分支事实              |
 | Transcript           | `agent.domain.transcripts` + `infrastructure.persistence` | 值契约与 IO 分离，损坏可观测              |
 | Approval             | `agent.stores.approvals`                                  | 首个决定权威，重复请求幂等                |
@@ -547,7 +551,7 @@ HTTPX 认证适配器，组合根注入与 CLI 相同命名空间的凭据存储
 显式状态查询由既有 runtime 读取本地凭据并按配置身份合并，不额外探测网络。
 CLI 与 TUI 共享展示和恢复提示，TUI 不读取凭据存储；本地存在凭据不代表远端认证已通过。
 连接 owner 撤下失效目录并释放 SDK 资源，已结束的 owner 会唤醒等待中的工具调用。
-认证不会生成工具审批 grant，Turn、子代理、Hook 和 Subscription 继续借用同一目录。
+认证不会生成工具审批 grant，Turn、Hook 和 Subscription 继续借用同一目录。
 组合边界注入配置根与状态根，凭据命名空间绑定两者、原始配置键和完整服务 URL；恢复的
 快照还绑定 issuer、resource 和 client_id，认证适配器消费令牌前必须验证此绑定。
 
@@ -635,7 +639,7 @@ Sidecar 必须满足：
 
 组合根创建 `DesktopRuntime`，注入惰性平台工厂并分离执行与生命周期端口。Harness 按 `sid`
 持有会话及冻结的工作目录、权限信封；信封变化、reset、取消和关闭后旧引用失效。根会话、
-子代理、后台会话隔离引用，进程内桌面操作使用共享 FIFO 锁。原生输入由独立释放守护
+后台会话隔离引用，进程内桌面操作使用共享 FIFO 锁。原生输入由独立释放守护
 进程持有操作级会话互斥锁；父进程异常退出时先释放登记的按下状态，再放开互斥锁。
 Application 的单一 `computer` 工具负责严格参数、授权与结果投影，不直接操作平台 API。
 `features.computer` 与 `features.js_repl` 默认开启，显式关闭时不注册对应工具。
@@ -647,7 +651,7 @@ Application 的单一 `computer` 工具负责严格参数、授权与结果投�
 不扩展线上审批协议。文件系统写权限不构成桌面授权，显式完整权限预设沿用现有授权语义。
 JS 通过现有 `host.tool` 重新进入工具可见性、schema、审批和 Effect 链；图像与观察元数据
 共同经过既有结果投影，固化 kernel 不变。桌面 reset 与 JS reset 各自清理自己的会话；
-根会话结束、子代理关闭和宿主退出由现有 owner 清理两者，adapter 不自行注册工具。
+根会话结束和宿主退出由现有 owner 清理两者，adapter 不自行注册工具。
 
 同一实例的请求串行交换。握手验证版本、平台、能力与坐标单位；响应在返回端口前完成
 字段、关联、数量、尺寸和类型校验。取消、超时、EOF 或协议错误关闭原生进程，禁止自动

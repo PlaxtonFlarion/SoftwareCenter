@@ -83,9 +83,9 @@ subagents = false
 `computer` 注册原生桌面观察与输入工具。源码和安装版均在首次获准调用时按平台获取运行库；普通使用无需自行编译。只有开发或验证原生组件时才需要对应 SDK，详见[原生桌面 Sidecar](desktop-sidecar.md#在客户端中启用)。
 
 关闭 `js_repl` 会同时移除 `js_repl` 和 `js_repl_reset`；关闭 `subagents`
-会停止注册全部 Agent 协作工具，并禁止创建或控制子 Agent。`[agents]` 仅保留
-`max_concurrent_threads_per_session`、`max_depth`、`default_fork_turns` 和
-`max_fork_context_chars` 等运行参数。修改这些能力开关后需要重新启动进程。
+会禁止内核创建子线程。协作工具由内核注册，`[agents]` 的 `max_concurrent_threads_per_session`
+和 `max_depth` 分别限制并发及深度。Eidos 自行管理分支上下文，不使用旧宿主的
+`default_fork_turns` 和 `max_fork_context_chars`。
 
 ## 交互模式
 
@@ -236,8 +236,8 @@ mind -c 'tui.resume_cwd="session"' resume --last --all
 
 未配置策略且历史没有目录元数据时沿用活动目录；明确使用 Session 却缺少元数据时报告错误。
 目标目录必须存在，目标项目配置按其信任状态重新解析，Profile 和 CLI 覆盖继续生效。
-选择相同活动会话时保持当前画面与草稿。未完成的冻结 Turn 和旧子代理必须在其原目录继续，
-不能套用另一工作区的工具；报错会显示所需目录。
+选择相同活动会话时保持当前画面与草稿。未完成的轮次必须在原目录继续，
+不能套用另一工作区的工具。报错会显示所需目录。
 工作区切换会重新加载项目 Skills 和外部 MCP。stdio MCP 未指定 `cwd` 时使用活动工作区；
 相对 `cwd` 相对于活动工作区解析，带路径的相对 `command` 相对于该 MCP 目录解析。
 
