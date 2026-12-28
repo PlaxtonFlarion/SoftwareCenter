@@ -39,6 +39,10 @@ python build.py
 本地进程通过 stdio 通信。可用 `EIDOS_HOME` 指定独立且持久的状态目录，默认使用客户端状态根下的 `kernel/`。
 没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
+Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
+内核配置未指定 `windows.sandbox` 时，客户端选择受限令牌后端 `unelevated`。会话的读写权限和审批策略仍按每轮设置生效。
+Windows 宿主命令在 `workspace-write` 下使用工作区内独立的临时目录，命令结束后清理。只读模式不创建该目录。
+Windows 受限命令由内核执行超时终止，宿主等待同一请求的回执。连接丢失时保留执行结果未知状态。
 
 ## 更换产品显示名
 
@@ -151,7 +155,7 @@ Server contract + protocol/schema + protocol/client
 不需要配置远端执行服务。
 
 - `exec`、交互会话与 stdio MCP 通过 Eidos SDK 提交轮次。普通执行和只读审查都不要求订阅服务。
-- 订阅适配器独立维护连接、任务映射和消息回执。
+- 本地执行模式不启用云端订阅，`agent listen` 在初始化终端和订阅连接前返回提示。
 - 本地工具服务是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
 - 工具过滤策略保留独立过滤模式，调用来源确定前不得复用为应用运行模式
 
