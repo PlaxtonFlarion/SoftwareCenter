@@ -38,6 +38,10 @@
   `a` 和运行库清单的 `host` 必须一致。发布前确认服务端已登记该客户端标识。
 - 本地工具服务注册名为 `tool-service`，MCP 端点为 `/tools/mcp`。客户端和服务端使用
   `https://auth.tools.local/issuer` 和 `tool-service-mcp` 校验签发者和受众。两端需要配套升级。
+- 客户端和 npm 平台包均不捆绑工具服务。先发布独立服务归档和对应平台清单，再验证
+  `mind upgrade helix`。客户端从与 CUA 相同的清单接口下载，缓存位于状态根下的
+  `runtimes/tool-service/`，平台目录为 `win-x64` 或 `macos-arm64`。升级保留旧版本，
+  新进程按 `current.json` 选择入口。仅升级客户端不会替换正在运行的服务。
 - Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 平台包将
   macOS 应用放到 `applications/Client.app`。安装器和官网的署名取自 `metadata.const.AUTHOR`。
 - npm 工作区使用 `packages/launcher`、`packages/runtime-win32` 和 `packages/runtime-darwin`。
@@ -232,8 +236,8 @@ npm test
 Markdown 流式输出、活动状态交接、静态动画模式、架构边界和真实终端输入。
 只有对应提交的 CI 完整通过才可标记验收，不以被取消的工作流或理论帧率代替。
 
-已确认的基线：`bea99ec0fc393cb129a6082832ee3b381947513e`，
-[累计验收记录](https://github.com/AxionixLabs/ProxyMind/actions/runs/47568557788)。
+已确认的基线为 `bea99ec0fc393cb129a6082832ee3b381947513e`。
+在源码仓库运行 `gh run view 47568557788` 可查看累计验收记录。
 数据来自 2026-12-05 UTC 的 GitHub Actions 日志，Windows、macOS、Linux 均成功。
 
 | 平台 | 功能测试通过 | 跳过 | 架构检查通过 | 真实终端通过（原有 + 交互） |

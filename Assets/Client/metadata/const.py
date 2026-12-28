@@ -26,6 +26,7 @@ APP_URL = r"https://github.com/PlaxtonFlarion/SoftwareCenter"
 
 # 既有命令、存储命名空间、协议注册名与发布主体独立于显示名。
 APP_NAME = "mind"
+TOOL_SERVICE_COMPONENT = "helix"
 SERVICE_NAME = "agent-client"
 PUBLISHER = AUTHOR
 WINDOWS_ENGINE = "ClientRuntime"

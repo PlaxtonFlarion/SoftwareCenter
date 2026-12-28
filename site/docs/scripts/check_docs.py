@@ -21,6 +21,7 @@ if str(REPO_ROOT) not in sys.path:
 from sync_docs import (  # noqa: E402
     load_manifest,
     local_markdown_links,
+    read_product_literals,
     resolve_roots,
     validate_publication,
 )
@@ -32,10 +33,22 @@ SLASH_SOURCE = "frontends/tui/prompting/commands.py"
 CLI_SOURCE = "frontends/cli/arguments.py"
 
 
-def _literal_string(node: ast.AST) -> str | None:
-    """读取 AST 中的字符串字面量。"""
+def _literal_string(node: ast.AST, literals: dict[str, str]) -> str | None:
+    """只解析注册表的字符串和元数据引用，不求值任意表达式。"""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "const":
+        return literals[node.attr]
+    if isinstance(node, ast.JoinedStr):
+        parts: list[str] = []
+        for part in node.values:
+            if isinstance(part, ast.FormattedValue) and part.conversion == -1 and part.format_spec is None:
+                part = part.value
+            value = _literal_string(part, literals)
+            if value is None:
+                raise ValueError("unsupported expression in registered command")
+            parts.append(value)
+        return "".join(parts)
     return None
 
 
@@ -46,6 +59,7 @@ def _slash_command_names(source_root: Path) -> tuple[str, ...]:
         raise FileNotFoundError(f"slash command source not found: {source}")
 
     tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+    literals = read_product_literals(source_root)
     names: list[str] = []
 
     for node in ast.walk(tree):
@@ -71,7 +85,7 @@ def _slash_command_names(source_root: Path) -> tuple[str, ...]:
             if not isinstance(item, ast.Call) or len(item.args) < 2:
                 continue
 
-            command = _literal_string(item.args[1])
+            command = _literal_string(item.args[1], literals)
             if command:
                 names.append(command)
 
@@ -81,7 +95,7 @@ def _slash_command_names(source_root: Path) -> tuple[str, ...]:
                 names.extend(
                     alias
                     for alias_node in keyword.value.elts
-                    if (alias := _literal_string(alias_node))
+                    if (alias := _literal_string(alias_node, literals))
                 )
 
         break
@@ -98,6 +112,7 @@ def _cli_command_paths(source_root: Path) -> tuple[str, ...]:
     和其他可选依赖，因此这里只解析 `command_parsers` 的 AST。
     """
     source = source_root / CLI_SOURCE
+    literals = read_product_literals(source_root)
     if not source.exists():
         raise FileNotFoundError(f"CLI command source not found: {source}")
 
@@ -126,11 +141,11 @@ def _cli_command_paths(source_root: Path) -> tuple[str, ...]:
             parts = tuple(
                 value
                 for item in key.elts
-                if (value := _literal_string(item)) is not None
+                if (value := _literal_string(item, literals)) is not None
             )
             if len(parts) != len(key.elts) or parts == ("e",):
                 continue
-            paths.append("mind " + " ".join(parts))
+            paths.append(" ".join((literals["APP_NAME"], *parts)))
         if paths:
             return tuple(paths)
         break

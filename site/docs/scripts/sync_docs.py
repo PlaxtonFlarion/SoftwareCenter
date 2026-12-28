@@ -210,24 +210,31 @@ def frontmatter(entry: DocEntry) -> str:
     return "\n".join(values)
 
 
-def render_site_metadata(source_root: Path, site_root: Path) -> None:
-    """从产品常量生成展示元数据，不导入客户端运行时。"""
+def read_product_literals(source_root: Path) -> dict[str, str]:
+    """读取产品和命令常量的字符串字面量，不执行客户端代码。"""
     source = source_root / "metadata" / "const.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))
+    return {
+        target.id: node.value.value
+        for node in tree.body
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+        for target in node.targets if isinstance(target, ast.Name)
+    }
+
+
+def render_site_metadata(source_root: Path, site_root: Path) -> None:
+    """仅将官网展示所需的公开字段写入生成文件。"""
+    literals = read_product_literals(source_root)
     fields = {
+        "APP_NAME": "command",
         "APP_DESC": "name",
         "APP_CN": "nameZh",
         "APP_YEAR": "year",
         "AUTHOR": "author",
         "DOCS_ORIGIN": "origin",
     }
-    values: dict[str, str] = {}
-    for node in tree.body:
-        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Constant):
-            continue
-        for target in node.targets:
-            if isinstance(target, ast.Name) and target.id in fields and isinstance(node.value.value, str):
-                values[fields[target.id]] = node.value.value
+    values = {key: literals[field] for field, key in fields.items() if field in literals}
     if set(values) != set(fields.values()):
         raise ValueError("product display metadata is incomplete")
     origin = urlsplit(values["origin"])

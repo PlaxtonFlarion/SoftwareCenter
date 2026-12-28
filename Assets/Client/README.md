@@ -78,6 +78,10 @@ mind exec "概述当前项目的目录结构和主要入口"
 同一目录，也可以通过 `MIND_STATE_HOME` 单独指定 history、sessions、reports 和
 本地 SQLite 的可写根目录。显式状态根不可用时启动会直接失败，不会静默回退。
 
+客户端不捆绑本地工具服务。首次使用时确认下载，或运行 `mind upgrade helix` 主动安装或升级。
+可选组件共用状态根下的 `runtimes/`，工具服务和桌面操作组件分别放在 `tool-service/` 和
+`cua/`，不会写入应用安装目录。
+
 本地工具服务默认在 `~/.helix/storage/` 写入日志，在其 `outputs/` 子目录保存默认工具输出。
 可以用 `HELIX_HOME` 指定服务根目录，或用优先级更高的 `HELIX_STORAGE_ROOT` 指定存储根目录。
 两者都不继承客户端配置或状态目录。旧目录中的文件不会自动迁移。
