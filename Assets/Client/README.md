@@ -19,7 +19,7 @@
 **专题跳转**
 
 - CLI 与交互：[命令行参考](docs/cli-usage.md) · [交互模式](docs/interactive-mode.md)
-- MCP 与订阅：[MCP Server](docs/mcp-server.md) · [订阅模式](docs/agent-mode.md)
+- MCP 接入：[MCP Server](docs/mcp-server.md)
 - 工程能力：[原生 coding](docs/playbook.nativecoding.md) · [设备与 UI](docs/playbook.device.md) · [多媒体](docs/playbook.media.md)
 - 稳定性与维护：[性能实战](docs/playbook.performance.md) · [Hooks](docs/hooks.md) · [维护者指南](docs/maintainer-guide.md)
 
@@ -41,8 +41,7 @@
 
 ### 安装入口
 
-连接运行时服务前请按[部署配置](docs/agent-mode.md#部署配置)设置 `RUNTIME_SERVICE_DOMAIN` 和
-`RUNTIME_SERVICE_SECRET`。使用设备订阅时还需配置 `AGENT_CLIENT_TOKEN`。
+本地执行只需安装匹配的内核和 SDK，并配置[模型服务](#本地执行)。无需配置远端运行时凭据。
 
 可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @craftline/mind`。安装后确认命令可用：
 
@@ -86,22 +85,28 @@ mind exec "概述当前项目的目录结构和主要入口"
 可以用 `HELIX_HOME` 指定服务根目录，或用优先级更高的 `HELIX_STORAGE_ROOT` 指定存储根目录。
 两者都不继承客户端配置或状态目录。旧目录中的文件不会自动迁移。
 
-下面是一个最小 Provider Profile：
+### 本地执行
+
+CLI、TUI 和 stdio MCP 共用本机 Eidos 执行内核。运行任务无需 AppServer 账户。
+使用本地模型时，先启动兼容的模型服务。下面的示例使用回环地址和 Chat Completions 接口。
+请将模型名改成服务实际提供的名称。
 
 ```toml
-model_provider = "openai-main"
+model_provider = "local"
 
-[model_providers.openai-main]
-name = "openai-main"
+[model_providers.local]
+name = "local"
 kind = "openai"
-model = "<model-id>"
-route = "responses"
-reasoning_effort = "high"
-api_key = "<api-key>"
-base_url = ""
+model = "local-model"
+route = "chat_completions"
+api_key = ""
+base_url = "http://127.0.0.1:11434/v1"
 ```
 
-交互模式可使用 `/preferences` 打开配置页面，或通过 `/provider`、`/model`、`/effort` 分别调整 Provider、模型和推理强度。变更用于后续轮次，不会中途改变正在执行的请求。
+还支持 `responses` 和 `messages`。配置外部地址后，输入将直接发给指定模型服务。
+交互模式可使用 `/preferences` 打开配置页面，或通过 `/provider`、`/model`、`/effort` 分别调整模型和推理强度。
+变更在下一轮生效。源码运行请先按[维护者指南](docs/maintainer-guide.md)安装匹配的内核和 SDK。
+本地会话数据默认保存在状态目录的 `kernel/` 下。切换状态目录会切换可访问的历史和操作回执。
 
 <a id="tool-sources"></a>
 ## ⭐️ 工具来源
@@ -132,7 +137,6 @@ CLI / TUI / stdio MCP / Subscription
 | 单次执行 | `mind exec "..."` | 非交互执行一次任务，也可使用 `mind e` |
 | 恢复会话 | `mind resume` | 通过选择器或会话 ID 恢复历史会话 |
 | 会话归档 | `mind archive` / `mind unarchive` | 归档或恢复已有会话 |
-| 远端订阅 | `mind agent listen` | 监听服务端下发任务 |
 | 环境诊断 | `mind doctor` | 只读检查配置、MCP 和本地运行组件 |
 | MCP 管理 | `mind mcp` | 管理外部 MCP 服务注册 |
 | MCP 服务 | `mind mcp-server` | 通过 stdio 对外暴露 `agent_execute` |

@@ -37,8 +37,7 @@ mind [OPTIONS] <COMMAND> [ARGS]
 | `mind resume` | 恢复已有交互会话 |
 | `mind archive` | 按会话 ID 或标题归档会话 |
 | `mind unarchive` | 按会话 ID 或标题恢复归档会话 |
-| `mind agent` | 远端任务订阅命令组（当前子命令为 `listen`） |
-| `mind agent listen` | 监听远端下发任务 |
+| `mind agent listen` | 保留的订阅入口，本地执行模式下不可用 |
 | `mind upgrade` | 运行组件升级命令组（当前子命令为 `helix`） |
 | `mind upgrade helix` | 下载或更新工具服务运行组件 |
 | `mind doctor` | 只读诊断本地运行环境 |
@@ -533,13 +532,6 @@ URL 请求先展示目标域名和完整地址，只有选择 `Open URL` 才调�
 mind doctor
 mind doctor --json
 
-# 监听远端下发任务，需要本地工具服务 app 时添加 --helix
-mind agent listen
-mind agent listen --helix
-
-# 使用本地工具服务 api 工具过滤器
-mind agent listen --helix api
-
 # 更新工具服务运行组件
 mind upgrade helix
 
@@ -558,7 +550,7 @@ mind help
 mind help mcp add
 ```
 
-`mind mcp-server` 的 host 配置和生命周期见 [MCP Server](mcp-server.md)，`agent listen` 的恢复链路见[订阅模式](agent-mode.md)。
+`mind mcp-server` 的 host 配置和生命周期见 [MCP Server](mcp-server.md)。
 
 ## 组合规则速查
 

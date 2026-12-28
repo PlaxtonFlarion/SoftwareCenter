@@ -14,6 +14,26 @@
 
 用户文档应先回答“何时使用、需要准备什么、怎么操作、如何确认结果”，再提供参数与实现细节。首次出现的缩写应解释含义；命令块要区分可直接执行的命令和需要替换参数的示意。
 
+## 安装执行内核
+
+客户端使用 Eidos `ed9c6c36fbed187ccf344ad522c3e355fa4e6b10`，协议版本 1，SDK 版本 0.1.0。
+先激活仓库虚拟环境并安装 `requirements.txt`。从可信构建取得解压后的宿主包和独立核对的清单摘要。
+
+```shell
+python build.py kernel /path/to/dist --sha256 <manifest-sha256>
+python -m pytest tests/integration/test_native_kernel.py -q
+python build.py
+```
+
+安装命令校验清单、提交、平台文件、wheel、LICENSE 和 NOTICE。它离线安装 SDK，并将当前平台的原生程序和声明文件放进 `schematic/supports/` 的平台目录。不要向客户端仓库提交这些产物。
+开发时也可以在对应提交的源码树中构建 `npm run build:server`，在客户端虚拟环境执行
+`python -m pip install /path/to/Eidos/sdk/python`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
+开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
+
+本地进程通过 stdio 通信。可用 `EIDOS_HOME` 指定独立且持久的状态目录，默认使用客户端状态根下的 `kernel/`。
+没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
+宿主直接运行的 Shell 等功能仍使用宿主沙箱。桌面自动化和工具服务保持独立安装。
+
 ## 更换产品显示名
 
 在 `metadata/const.py` 修改 `APP_DESC` 和 `APP_CN`，保留字符串字面量。版本和年份分别由
