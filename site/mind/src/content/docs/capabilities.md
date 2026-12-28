@@ -44,7 +44,7 @@ mind agent listen
 mind mcp-server
 ```
 
-将 Mind 作为 stdio MCP server 提供给支持 MCP 的 host（发起调用的应用）。由 host 启动服务，再调用 `agent_execute` 提交任务；直接运行命令会等待协议输入。配置、工具协议和生命周期见 [MCP Server](/generated/mcp-server/)。
+将客户端作为 stdio MCP server 提供给支持 MCP 的 host（发起调用的应用）。由 host 启动服务，再调用 `agent_execute` 提交任务；直接运行命令会等待协议输入。配置、工具协议和生命周期见 [MCP Server](/generated/mcp-server/)。
 
 ## 选择执行能力
 

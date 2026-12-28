@@ -192,6 +192,8 @@ a, button, select { transition: color 160ms, background-color 160ms, border-colo
 :focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 4px; }
 ::selection { background: var(--sl-color-accent-low); color: var(--sl-color-white); }
 .docs-header { height: 100%; display: flex; align-items: center; gap: 1.5rem; }
+.docs-header .brand { min-width: 0; }
+.docs-header .brand-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .header-links { display: flex; gap: 1.5rem; margin-left: 1.5rem; height: 100%; }
 .header-links a { display: inline-flex; align-items: center; position: relative; font-size: 0.8125rem; text-decoration: none; color: var(--sl-color-gray-2); white-space: nowrap; }
 .header-links a:hover { color: var(--sl-color-accent-high); }

@@ -1,7 +1,7 @@
 # Agents
 
-本文件只规定编码代理的工作方式、代码质量和验证流程。ProxyMind 客户端内部职责、依赖方向、
-状态所有权和生命周期以 `ARCHITECTURE.md` 为准；Mind、AppServer 与 Fabric 的跨系统职责、
+本文件只规定编码代理的工作方式、代码质量和验证流程。客户端内部职责、依赖方向、
+状态所有权和生命周期以 `ARCHITECTURE.md` 为准；客户端、AppServer 与 Fabric 的跨系统职责、
 Authority 和集成边界以 `ARCHITECTURE_SYSTEM.md` 为准；线上字段、端点、事件和错误只以服务端
 正式契约及 `protocol/schema/`、`protocol/client/` 为准。`ARCHITECTURE_SCORECARD.md` 只记录
 阶段性评审与成熟度，不定义架构事实。对应目录中的局部 `AGENTS.md` 可以补充本文件，但不能
@@ -35,9 +35,9 @@ Authority 和集成边界以 `ARCHITECTURE_SYSTEM.md` 为准；线上字段、�
 
 - 普通 `import` 位于 `from ... import ...` 之前，每条 `import` 只导入一个模块；`typing`
   使用 `import typing`。单名称 from-import 使用单行，多名称按每行一个名称并保留尾逗号。
-- 新增类、函数、方法、属性和常量按实际职责命名，不把 `Mind` 或 `mind` 扩展成新的领域语义。
-- 既有品牌、包路径、稳定入口和外部契约中的 `Mind`/`mind` 保持不变；展示字符串中的产品信息、
-  版本和编码使用 `metadata.const`。
+- 类、函数、方法、属性、常量及示例按实际职责命名，不把产品名扩展成领域语义。
+- 展示名称、版本和编码使用 `metadata.const`。保留既有命令、包路径、安装和存储标识、凭据键及
+  外部契约，不从显示名推导这些值。真实命令示例保留可执行入口。
 - 非测试函数的 docstring 使用中文中性描述；新增 `Protocol`、ABC 或跨层契约要说明职责、生命周期和实现方约束。
 - 代码注释只用于解释非显然的约束或复杂流程，不写空泛的逐行旁白。
 

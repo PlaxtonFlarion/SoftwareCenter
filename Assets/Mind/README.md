@@ -1,8 +1,8 @@
-# 🚀 Mind :: 代理思维
+# 终端智能代理
 
-![Mind](https://raw.githubusercontent.com/PlaxtonFlarion/SoftwareCenter/main/Assets/MindSource/app_readme.png)
+![客户端界面](https://raw.githubusercontent.com/PlaxtonFlarion/SoftwareCenter/main/Assets/MindSource/app_readme.png)
 
-**Mind 智能任务中枢**
+**智能任务中枢**
 
 **工具编排｜过程可观测 · 会话可恢复 · 能力可扩展**
 
@@ -27,14 +27,14 @@
 
 ## 🏆 项目简介
 
-**Mind** 是在终端中处理工程任务的代理工具。你描述目标，它结合模型和可用工具读取项目、执行命令、修改文件，并展示操作过程与结果。可以持续对话，也可以从脚本或其他支持 MCP 的应用调用。
+**客户端** 是在终端中处理工程任务的代理工具。你描述目标，它结合模型和可用工具读取项目、执行命令、修改文件，并展示操作过程与结果。可以持续对话，也可以从脚本或其他支持 MCP 的应用调用。
 
 - **可组合**：按当前会话组合 native tools、外部 MCP 和可选 Helix
 - **可观测**：统一投影模型等待、工具调用、审批、重试和终态
 - **可恢复**：会话、运行事件和关键执行事实按职责持久化
 - **可扩展**：通过明确的工具契约、权限策略和组合边界接入能力
 
-Mind 默认不依赖 Helix。设备控制、协议验证、媒体处理和性能采样等 Helix 能力，需要显式接入对应运行组件。
+客户端默认不依赖 Helix。设备控制、协议验证、媒体处理和性能采样等 Helix 能力，需要显式接入对应运行组件。
 
 <a id="quick-start"></a>
 ## ⭐️ 快速开始
@@ -55,7 +55,7 @@ mind --help
 
 ```shell
 python -m pip install -r requirements.txt
-python mind.py --help
+python main.py --help
 ```
 
 ### 最小上手
@@ -100,14 +100,14 @@ base_url = ""
 ```text
 CLI / TUI / stdio MCP / Subscription
                  |
-             Mind Runtime
+             Agent Runtime
                  |
     native tools / external MCP / optional Helix
 ```
 
 - **Native tools**：项目检查、受控命令、补丁、图片查看、计划和本地执行能力
 - **External MCP**：通过用户配置接入 Playwright、数据库、知识库等第三方服务
-- **Helix**：按需提供设备、协议、媒体和性能工具，不是 Mind 的启动前置条件
+- **Helix**：按需提供设备、协议、媒体和性能工具，不是客户端的启动前置条件
 - **功能开关**：本地 JavaScript REPL 和原生桌面 `computer` 默认开启；子代理默认关闭。可通过 `[features]` 调整，修改后重启，见[命令行参考](docs/cli-usage.md#进程级选项)。原生桌面工具与 Helix 设备工具是不同入口。
 
 工具可见性不等于执行授权。实际调用仍受沙箱、审批策略、工具过滤和 Effect 规则约束。
@@ -154,7 +154,7 @@ disabled_tools = ["browser_take_screenshot"]
 - `command` 用于 stdio，`url` 用于远程 SSE 或 Streamable HTTP；同一服务只能配置一种目标
 - `enabled_tools` 和 `disabled_tools` 与 Codex 一致，按原始工具名精确匹配，区分大小写并保留空白，不支持 glob；不要添加 `mcp__服务名__` 前缀
 - 未设置 `enabled_tools` 时默认允许全部工具，显式 `[]` 不暴露任何工具；`disabled_tools` 优先于允许列表，空禁用列表不额外排除工具
-- 工具过滤控制客户端暴露和调用范围，服务仍会连接并发现工具；`enabled = false` 关闭整个服务。修改启动期配置后需要重启 Mind
+- 工具过滤控制客户端暴露和调用范围，服务仍会连接并发现工具；`enabled = false` 关闭整个服务。修改启动期配置后需要重启客户端
 
 查看实时参数使用：
 
@@ -169,13 +169,13 @@ mind mcp list
 工具调用继续使用既有审批策略。支持范围和恢复方式见该说明；运行入口与真实服务的验证步骤见
 [OAuth 验收指南](docs/mcp-oauth-acceptance.md)。
 
-需要把 Mind 自身提供给 Codex 等 MCP host 时使用：
+需要把客户端自身提供给 Codex 等 MCP host 时使用：
 
 ```shell
-codex mcp add mind -- mind mcp-server
+codex mcp add local-agent -- mind mcp-server
 ```
 
-不要在 Mind 自己的 `[mcp_servers]` 中注册 `mind mcp-server`，否则会递归启动自身。完整说明见 [Mind MCP Server](docs/mcp-server.md)。
+不要在客户端自己的 `[mcp_servers]` 中注册 `mind mcp-server`，否则会递归启动自身。完整说明见 [MCP Server](docs/mcp-server.md)。
 
 <a id="interactive-mode"></a>
 ## ⭐️ 交互模式
@@ -186,7 +186,7 @@ codex mcp add mind -- mind mcp-server
 ## ⭐️ 项目架构
 
 ```text
-mind.py
+main.py
   -> composition.py
       -> agent
       -> protocol
@@ -195,7 +195,7 @@ mind.py
   -> frontends
 ```
 
-- `mind.py` 和 `composition.py` 是具体组合边界
+- `main.py` 和 `composition.py` 是具体组合边界
 - `agent` 持有应用用例、执行编排、端口和持久事实
 - `protocol` 持有独立的线上协议 schema 与 client
 - `infrastructure` 实现配置、平台、MCP、持久化和可选服务
@@ -203,8 +203,8 @@ mind.py
 
 架构文档按以下顺序阅读：
 
-- [系统架构](ARCHITECTURE_SYSTEM.md)：Mind、AppServer 与 Fabric 的职责、Authority 和跨仓生命周期
-- [客户端架构](ARCHITECTURE.md)：Mind 内部包边界、依赖方向、状态所有权和生命周期
+- [系统架构](ARCHITECTURE_SYSTEM.md)：客户端、AppServer 与 Fabric 的职责、Authority 和跨仓生命周期
+- [客户端架构](ARCHITECTURE.md)：客户端内部包边界、依赖方向、状态所有权和生命周期
 - [架构评分卡](ARCHITECTURE_SCORECARD.md)：阶段性架构评审和成熟度记录，不定义架构事实
 - [产品背景与能力生态](docs/architecture.md)：产品定位、使用场景和可选能力，不定义架构事实
 

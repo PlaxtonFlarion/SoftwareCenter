@@ -1,10 +1,10 @@
 # 原生桌面 Sidecar
 
-Sidecar 是由 Mind 启动和关闭的独立桌面进程，用来枚举窗口、观察界面、截图、操作原生控件和发送鼠标键盘输入。普通用户通过 `computer` 工具使用它。开发者可查阅下方的构建命令与私有进程协议。
+Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口、观察界面、截图、操作原生控件和发送鼠标键盘输入。普通用户通过 `computer` 工具使用它。开发者可查阅下方的构建命令与私有进程协议。
 
 | 你要做什么 | 从哪里开始 |
 | --- | --- |
-| 让 Mind 观察或操作本机桌面 | [在 Mind 中启用](#在-mind-中启用)，无需先安装开发 SDK |
+| 让客户端观察或操作本机桌面 | [在客户端中启用](#在客户端中启用)，无需先安装开发 SDK |
 | 在 JavaScript 中组织多步操作 | [JS 用法与 skill 指引](#js-用法与-skill-指引) |
 | 修改或验证 Windows 原生实现 | [构建与验证](#构建与验证) |
 | 核对 macOS 支持范围和系统授权 | [macOS](#macos) |
@@ -12,7 +12,7 @@ Sidecar 是由 Mind 启动和关闭的独立桌面进程，用来枚举窗口、
 
 桌面观察端口由 `agent/ports/desktop.py` 定义，进程传输由
 `infrastructure/sidecars/desktop/` 实现。Windows 使用独立 C# 进程，macOS 使用独立 Swift 进程。
-两种平台均提供窗口枚举、界面观察、截图和输入；Windows 的观察与截图分别使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit，具体差异见文末平台章节。Mind 通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
+两种平台均提供窗口枚举、界面观察、截图和输入；Windows 的观察与截图分别使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit，具体差异见文末平台章节。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
 `computer` 与 `js_repl` 默认开启，仍按本次操作的权限规则审批。
 
 有输入权限时，本轮第一次获准使用桌面后，各显示器四周持续泛光。每屏独立随机选择起点，
@@ -74,7 +74,9 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 `test_js_native_observation_and_reset`，同时验证生产注册表、审批账本、Node、C# 和重置。
 若执行环境阻止子进程管道或桌面访问，应在允许这些能力的测试环境运行，保留原错误证据。
 
-## 在 Mind 中启用
+<a id="在-mind-中启用"></a>
+
+## 在客户端中启用
 
 源码与打包版统一在首次获准调用 `computer` 时获取 CUA 清单并下载自包含运行库。
 默认启动路径为 `%USERPROFILE%\.mind\runtimes\cua\win-x64\<version>-<hash前16位>\desktop-sidecar.exe`。
@@ -86,15 +88,15 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 通过校验后才原子发布，临时 ZIP 随后删除。取消时等待解压线程结束再清理，进程崩溃留下的
 暂存目录在下一次持锁安装时回收。跨进程 OS 文件锁阻止重复安装与半成品启动。
 
-同一 Mind 进程固定已校验的版本。新进程查询新版本，旧版本保留供活动会话使用，不自动删除。
+同一客户端进程固定已校验的版本。新进程查询新版本，旧版本保留供活动会话使用，不自动删除。
 离线时可复用最后一次完整安装；401/403/404、非法清单或缓存损坏不回退。如果提示缓存损坏，
-先退出使用 CUA 的所有 Mind 进程，只删除错误中指明的版本目录，再启动 Mind 自动重新下载；
+先退出使用 CUA 的所有客户端进程，只删除错误中指明的版本目录，再启动客户端自动重新下载；
 不要在其他会话使用运行库时删除目录。macOS 与 Windows 使用各自的平台包和发布身份。
 
 原生开发仍使用 `sidecars/cua_windows/publish` 作为上传输入，原生定向测试可直接调用该目录。
-Windows 发布命令在 AppServer 仓库执行：`python test.py --service cua --station win32 --version <版本> --project-root <ProxyMind目录>`。
+Windows 发布命令在 AppServer 仓库执行：`python test.py --service cua --station win32 --version <版本> --project-root <客户端源码目录>`。
 ZIP 与 Helix 共用 bucket 和 `toolkit-store/Mind/Windows/` 前缀，文件名包含版本和摘要，
-但两者有独立清单项。上传成功后提交清单并部署 AppServer，新 Mind 进程才能选到新版本。
+但两者有独立清单项。上传成功后提交清单并部署 AppServer，新客户端进程才能选到新版本。
 上传脚本复用服务端 R2 环境凭据，不在源码保存凭据，不上传 PDB、bin/obj 或临时 ZIP。
 已安装的旧版 `mind` 不会自动使用源码改动。
 
@@ -102,7 +104,7 @@ ZIP 与 Helix 共用 bucket 和 `toolkit-store/Mind/Windows/` 前缀，文件名
 
 ```powershell
 . ./venv/Scripts/Activate.ps1
-python mind.py
+python main.py
 ```
 
 默认开关如下；已有配置显式设为 `false` 时仍会关闭对应工具：
@@ -114,7 +116,7 @@ js_repl = true
 ```
 
 两个开关独立：`computer` 可直接调用，JS 用法需要 `js_repl`。关闭 `computer` 时不注册工具，
-不探测或启动原生进程。切换开关后重启 Mind。可用查询：
+不探测或启动原生进程。切换开关后重启客户端。可用查询：
 
 > 使用 computer 枚举窗口，找到我指定的计算器窗口，读取控件树并展示截图，然后停止。
 
@@ -199,7 +201,7 @@ console.log(controls.map(({index, role, name, actions, focused}) => ({index, rol
 ## 会话所有权
 
 组合根注入执行与生命周期两个端口；`agent/harness/sessions/desktop.py` 按 `sid` 惰性持有原生会话，
-最多 128 个条目。一个 Mind 进程内的操作共享 FIFO 锁；根会话、子代理和后台会话隔离引用。
+最多 128 个条目。一个客户端进程内的操作共享 FIFO 锁；根会话、子代理和后台会话隔离引用。
 Windows 在系统交互会话内使用命名互斥锁，跨进程冲突明确返回 `desktop_busy`，不隐式排队重试。
 释放守护进程拥有该锁和有界按下记录，私有管道断开时先释放按键，再放开锁。
 
@@ -278,7 +280,7 @@ dotnet build tests/fixtures/cua_windows/Fixture.csproj --configuration Release
 python -m tests.manual.cua_visual_acceptance --directory .cache/cua-visual-acceptance
 ```
 
-证据目录必须不存在；先构建原生测试夹具。该脚本通过操作系统 PTY 启动实际 `mind.py`，使用
+证据目录必须不存在；先构建原生测试夹具。该脚本通过操作系统 PTY 启动实际 `main.py`，使用
 当前模型配置和独立运行状态，由模型调用 `computer` 完成移动、点击及中文输入。采样器只读
 专用窗口的计数、文字和覆盖层状态。通过条件包括 12 次成功移动、无工具失败、计数和中文输入
 正确、各屏柔光和指针持续可见、轮次结束收起提示且进程退出后窗口全部销毁。
@@ -426,7 +428,7 @@ ad-hoc 包可以通过下载清单分发用于验证，仍不代表 Developer ID
 `~/.mind/runtimes/cua/macos-arm64/<version>-<hash前16位>/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`。
 显式状态根、下载时限、跨进程安装锁、离线复用、损坏拒绝和活动会话固定版本与 Windows 相同。
 解压后只给固定 Mach-O 入口恢复 0755，完整校验签名后原子发布；不会删除隔离属性或绕过 Gatekeeper。
-在 AppServer 仓库执行 `python test.py --service cua --station darwin --version <版本> --project-root <ProxyMind目录>`，
+在 AppServer 仓库执行 `python test.py --service cua --station darwin --version <版本> --project-root <客户端源码目录>`，
 读取 `sidecars/cua_macos/publish/<版本>/artifact.json` 并校验其 ZIP，原样上传至
 `toolkit-store/Mind/MacOS/`，随后提交并部署清单。上传可在 Windows 执行，不重签名、不重压缩；
 公证状态按构建元数据写入发布说明。Mac 与 Windows 的版本、摘要及发布时间分别保存，互不覆盖。

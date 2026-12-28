@@ -1,8 +1,8 @@
-# Mind MCP Server
+# MCP Server
 
-`mind mcp-server` 通过标准输入输出运行 MCP 服务，供 Codex 或其他 MCP host 调用 Mind agent。stdout 只承载 MCP JSON-RPC；启动错误和协议日志写入 stderr。
+`mind mcp-server` 通过标准输入输出运行 MCP 服务，供 Codex 或其他 MCP host 调用本地代理。stdout 只承载 MCP JSON-RPC；启动错误和协议日志写入 stderr。
 
-这里的 **host** 指发起调用的应用；Mind 是被它启动和调用的服务。若你的目标是让 Mind 调用别人的工具，应看[外部 MCP 管理](cli-usage.md#外部-mcp-管理)，两种连接方向不同。
+这里的 **host** 指发起调用的应用；客户端是被它启动和调用的服务。若你的目标是让客户端调用别人的工具，应看[外部 MCP 管理](cli-usage.md#外部-mcp-管理)，两种连接方向不同。
 
 **开始之前**：确认 `mind --help` 可运行、模型已配置，且 host 可以找到 `mind` 可执行文件。先按[通用配置](#通用配置)注册服务，再从 host 调用 `agent_execute`；单独在终端启动服务只会等待协议输入，不会出现普通聊天界面。
 
@@ -40,17 +40,17 @@
 打包安装：
 
 ```powershell
-codex mcp add mind -- mind mcp-server
-codex mcp get mind --json
+codex mcp add local-agent -- mind mcp-server
+codex mcp get local-agent --json
 ```
 
 源码模式：
 
 ```powershell
-codex mcp add mind -- python "<REPO_ROOT>/mind.py" mcp-server
+codex mcp add local-agent -- python "<REPO_ROOT>/main.py" mcp-server
 ```
 
-将 `<REPO_ROOT>` 替换为本机仓库的绝对路径，并使用已安装项目依赖的 Python。第一个 `--` 由 Codex 解析，表示后续内容是 stdio server 的启动命令。它不是 `mind` 的参数。
+`local-agent` 是可自定义的服务名。将 `<REPO_ROOT>` 替换为本机仓库的绝对路径，并使用已安装项目依赖的 Python。第一个 `--` 由 Codex 解析，表示后续内容是 stdio server 的启动命令。它不是 `mind` 的参数。
 
 ## 通用配置
 
@@ -59,7 +59,7 @@ codex mcp add mind -- python "<REPO_ROOT>/mind.py" mcp-server
 ```json
 {
   "mcpServers": {
-    "mind": {
+    "local-agent": {
       "command": "mind",
       "args": ["mcp-server"]
     }
@@ -67,7 +67,7 @@ codex mcp add mind -- python "<REPO_ROOT>/mind.py" mcp-server
 }
 ```
 
-源码模式把 `command` 改为 Python 可执行文件，并把 `mind.py` 的绝对路径放在 `args` 第一项。
+源码模式把 `command` 改为 Python 可执行文件，并把 `main.py` 的绝对路径放在 `args` 第一项。
 
 ## 生命周期
 
@@ -75,12 +75,12 @@ codex mcp add mind -- python "<REPO_ROOT>/mind.py" mcp-server
 
 1. 解析源码或打包入口的 `schematic/supports` 路径。
 2. 读取 `~/.mind/config.toml`。
-3. 接入 Mind native tools 和已启用的外部 MCP。
+3. 接入原生工具和已启用的外部 MCP。
 4. 等待 MCP host 调用 `agent_execute`，并处理请求取消、超时和可选会话续接。
 
 MCP host 断开后，服务会关闭外部 MCP、native coding runtime 和运行报告。服务不会自动启动 Helix，也不提供远程 HTTP transport。
 
-不要在 Mind 自己的 `~/.mind/config.toml` 的 `[mcp_servers]` 中配置 `mind mcp-server`。Mind 服务启动时会读取这些外部服务，把自身放进去会形成递归子进程。
+不要在客户端自己的 `~/.mind/config.toml` 的 `[mcp_servers]` 中配置 `mind mcp-server`。客户端服务启动时会读取这些外部服务，把自身放进去会形成递归子进程。
 
 **常见问题**
 

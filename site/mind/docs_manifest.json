@@ -12,14 +12,14 @@
       "target": "system-architecture.md",
       "section": "开发者",
       "label": "系统架构",
-      "summary": "Mind、AppServer 与 Fabric 的跨系统职责、Authority、生命周期和集成边界。"
+      "summary": "客户端、AppServer 与 Fabric 的跨系统职责、Authority、生命周期和集成边界。"
     },
     {
       "source": "ARCHITECTURE.md",
       "target": "client-architecture.md",
       "section": "开发者",
       "label": "客户端架构",
-      "summary": "ProxyMind 客户端内部包边界、依赖方向、状态所有权和生命周期。"
+      "summary": "客户端内部包边界、依赖方向、状态所有权和生命周期。"
     },
     {
       "source": "ARCHITECTURE_SCORECARD.md",

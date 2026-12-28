@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-# Notes: ==== Mind™ ====
+# Notes: ==== Runtime ====
 
 import ast
 import json
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import (
     Path,
@@ -226,6 +227,12 @@ def render_site_metadata(source_root: Path, site_root: Path) -> None:
     target = site_root / "src" / "generated" / "product.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # 公开文档包只携带站点静态资源，不含客户端实现。
+    services = source_root / "infrastructure" / "services"
+    if services.is_dir():
+        icon = services / "configuration_host" / "assets" / "static" / "favicon.svg"
+        (site_root / "public").mkdir(exist_ok=True)
+        shutil.copyfile(icon, site_root / "public" / "favicon.svg")
 
 
 def sync_reference_docs(source_root: Path, site_root: Path, entries: list[DocEntry]) -> None:

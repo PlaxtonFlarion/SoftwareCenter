@@ -5,7 +5,7 @@
 **运行示例前**
 
 - 把输入文件放在项目的 `media/` 目录，或将示例路径替换成实际可访问的路径。
-- 本地 FFmpeg 路径需要 `ffmpeg`、`ffprobe` 可用；安装 Mind 不代表这两个程序一定存在。可先用 `ffmpeg -version` 和 `ffprobe -version` 检查。
+- 本地 FFmpeg 路径需要 `ffmpeg`、`ffprobe` 可用；安装客户端不代表这两个程序一定存在。可先用 `ffmpeg -version` 和 `ffprobe -version` 检查。
 - 生成文件的单次任务使用 `-s workspace-write`，输出到工作区的新文件，便于保留原始材料。
 - 使用 Helix 时以 `/tools` 的实际目录为准；`app` 过滤器并不保证所有转码能力都存在。录屏与音频工具可通过 `mind --helix` 接入。
 

@@ -1,9 +1,9 @@
-# Mind Agent Runtime
+# Agent Runtime
 
 ## Architecture Review & Scorecard
 
 > 本文是阶段性架构评审与成熟度记录，不定义 Architecture Truth。系统级职责与边界以
-> [ARCHITECTURE_SYSTEM.md](ARCHITECTURE_SYSTEM.md) 为准，ProxyMind 客户端内部架构以
+> [ARCHITECTURE_SYSTEM.md](ARCHITECTURE_SYSTEM.md) 为准，客户端内部架构以
 > [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
 
 **如何阅读这份评分卡**：它记录某一阶段的架构判断，用于识别优点、待补验证和后续工作。分数不是线上服务状态、平台支持承诺或测试通过证明。判断当前行为时，应继续核对架构文档、实际实现和对应版本的验收结果。
@@ -30,13 +30,13 @@
 
 ## 01 · Executive Summary
 
-Mind Agent Runtime 已经从传统的 Agent Framework 演进为一套具有明确 **Runtime Authority、Durable Lifecycle、Compute Boundary 和 Recovery Model** 的完整 Agent Runtime Platform。
+Agent Runtime 已经从传统的 Agent Framework 演进为一套具有明确 **Runtime Authority、Durable Lifecycle、Compute Boundary 和 Recovery Model** 的完整 Agent Runtime Platform。
 
 当前系统由三个独立但协同的 Runtime Domain 组成：
 
 ```text
 ┌─────────────────────────────────────────┐
-│                  Mind                   │
+│                 客户端                  │
 │                                         │
 │     Agent Intelligence & Execution      │
 │                Runtime                  │
@@ -65,7 +65,7 @@ Mind Agent Runtime 已经从传统的 Agent Framework 演进为一套具有明�
 三个系统最核心的职责划分已经稳定为：
 
 ```text
-Mind
+客户端
 owns Intent, Local Execution and Experience.
 
 AppServer
@@ -87,7 +87,7 @@ System Architecture 已经明确区分三套 Runtime 的 Authority、Identity、
 
 | Architecture Dimension         |   Score | Grade | Assessment                                        |
 |--------------------------------|--------:|:-----:|---------------------------------------------------|
-| **System Boundary**            | **9.9** |  A+   | Mind / AppServer / Fabric 边界高度清晰            |
+| **System Boundary**            | **9.9** |  A+   | 客户端 / AppServer / Fabric 边界高度清晰            |
 | **State Authority**            | **9.9** |  A+   | One Fact / One Owner 已形成核心架构法律           |
 | **Lifecycle Model**            | **9.8** |  A+   | Turn / Interrupt / Queue / Terminal 模型成熟      |
 | **Protocol Model**             | **9.8** |  A+   | Submit / Observe、Command / Fact 边界稳定         |
@@ -121,13 +121,13 @@ E2E Proof                ██████████████████ 
 
 ---
 
-## 03 · Mind Runtime
+## 03 · Agent Runtime
 
 ## **9.7 / 10**
 
 ### Mature Agent Execution Runtime
 
-Mind 已经超出了普通 Agent Loop 的范畴。
+客户端已经超出了普通 Agent Loop 的范畴。
 
 传统模型通常是：
 
@@ -141,7 +141,7 @@ Tool
 Answer
 ```
 
-Mind 当前实际模型更接近：
+客户端当前实际模型更接近：
 
 ```text
 User / Frontend
@@ -345,7 +345,7 @@ Durable Queue
 Agent Terminal
 ```
 
-因此即使 Mind 或 AppServer 调用了 Fabric：
+因此即使客户端或 AppServer 调用了 Fabric：
 
 > **调用关系不会改变 Authority Ownership。**
 
@@ -377,7 +377,7 @@ Other Cloud Compute Runtime
                   AUTHORITY MODEL
 
                  ┌───────────────┐
-                 │     Mind      │
+                 │    客户端     │
                  │               │
                  │    Intent     │
                  │ Local Runtime │
@@ -436,7 +436,7 @@ System Architecture 还进一步禁止通过修 Bug 的方式逐渐引入这些�
 三个 Runtime 的 Identity 已经彻底分离：
 
 ```text
-Mind
+客户端
 ────────────────
 session_id
 run_id
@@ -465,7 +465,7 @@ compute identity
 核心原则：
 
 ```text
-Mind Run
+Client Run
    ≠
 Remote Turn
    ≠
@@ -497,7 +497,7 @@ Reconciliation
 User
  │
  ▼
-Mind Command
+Client Command
  │
  ▼
 Freeze Request
@@ -523,7 +523,7 @@ Runtime Event
 AppServer Event Plane
  │
  ▼
-Mind Observe
+Client Observe
  │
  ▼
 Projection
@@ -577,7 +577,7 @@ Recovery 已经不再被抽象成一个模糊的“恢复机制”。
 ```text
 Observation Recovery
 ────────────────────
-Mind + AppServer
+客户端 + AppServer
 
 disconnect
    ↓
@@ -670,7 +670,7 @@ Retry
 
 ## **9.5 / 10**
 
-Mind 的 TUI 已经不是简单消费 Streaming Text。
+客户端的 TUI 已经不是简单消费 Streaming Text。
 
 当前展示链路具备独立 Projection：
 
@@ -726,7 +726,7 @@ Turn completed
 > 此分数表示系统本身复杂度，不代表质量高低。
 
 ```text
-Mind          7.8
+客户端          7.8
 AppServer     9.2
 Fabric        6.7
 
@@ -828,13 +828,13 @@ Agent Runtime Platform
 ▼
 ```
 
-当前 Mind：
+当前客户端：
 
 ```text
                 L5
                  │
                  │       ●
-                 │    Mind Agent Runtime
+                 │    Agent Runtime
                  │
 ─────────────────┼──────────────────
                 L4
@@ -969,7 +969,7 @@ Unknown Effect Retry = 0
 
 ## 16 · Architecture Laws
 
-整个 Mind Agent Runtime 可以最终压缩成这些不变量：
+整个 Agent Runtime 可以最终压缩成这些不变量：
 
 ```text
 One Fact
@@ -1042,7 +1042,7 @@ Projection
 Source of Truth
 ```
 
-这些原则已经同时贯穿系统级设计与 ProxyMind 内部实现约束。
+这些原则已经同时贯穿系统级设计与客户端内部实现约束。
 
 ---
 
@@ -1079,12 +1079,12 @@ Source of Truth
 
 ## Final Verdict
 
-> **Mind Agent Runtime 的核心架构已经成熟。**
+> **Agent Runtime 的核心架构已经成熟。**
 
 现在形成的不是简单的三个仓库组合，而是三个拥有独立 Authority 的 Runtime：
 
 ```text
-Mind
+客户端
 Agent Intelligence & Execution Runtime
 
 AppServer
@@ -1133,7 +1133,7 @@ New Global State
 
 ### Architecture Signature
 
-> **Mind thinks and orchestrates.**
+> **The client thinks and orchestrates.**
 > **AppServer makes execution durable.**
 > **Fabric provides the compute substrate.**
 

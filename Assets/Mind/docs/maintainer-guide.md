@@ -14,6 +14,24 @@
 
 用户文档应先回答“何时使用、需要准备什么、怎么操作、如何确认结果”，再提供参数与实现细节。首次出现的缩写应解释含义；命令块要区分可直接执行的命令和需要替换参数的示意。
 
+## 更换产品显示名
+
+在 `metadata/const.py` 修改 `APP_DESC` 和 `APP_CN`，保留字符串字面量。版本和年份分别由
+`APP_VERSION` 和 `APP_YEAR` 提供。使用可作为应用文件名的纯文本。官网从源码生成展示数据，
+配置页和终端读取相同常量。订阅返回的网页品牌参数由服务端管理。
+
+1. 如需换图，替换 `WINDOWS_ICON`、`MACOS_ICON` 指向的资源、安装背景及配置页
+   `assets/static` 下的图标。官网同步使用配置页的 SVG 图标。
+2. 在各平台执行 `python build.py`。Windows 由构建生成 `build/installer/product.iss` 和向导文案，
+   再编译 `build.iss`。macOS 执行 `bash build.sh` 生成对应显示名和版本的 DMG。
+3. 执行 `npm --prefix npm run sync:product` 更新三份包清单并提交。发布时使用
+   `npm --prefix npm run sync:applications` 同步本机产物。执行 `npm --prefix website/mind run build`
+   验证官网，并运行 `python -m pytest tests/distribution tests/website -q`。
+
+改名保留 `mind`、`@craftline/mind`、`MIND_HOME`、`MIND_STATE_HOME`、原配置和凭据路径，
+以及协议注册名、发布主体、安装目录、安装器 AppId、macOS Bundle ID 和发布地址。
+许可证中的历史署名独立维护。上述标识若需迁移，应单独验证升级和跨版本兼容性。
+
 ## 维护范围
 - 执行边界：主动模型轮次与 `agent` 订阅
 - 工具域边界：`device / bench / common / media / coding`
@@ -25,7 +43,7 @@
 
 ```text
 ARCHITECTURE_SYSTEM.md
-  -> Mind / AppServer / Fabric 跨系统架构
+  -> 客户端 / AppServer / Fabric 跨系统架构
   -> constrains ARCHITECTURE.md
   -> constrains implementation
 
@@ -78,8 +96,8 @@ Server contract + protocol/schema + protocol/client
 
 ## 文档分层规则
 - `README.md`：入口页，只保留最小上手、边界、速查和跳转
-- `ARCHITECTURE_SYSTEM.md`：Mind、AppServer 与 Fabric 的系统级唯一架构权威
-- `ARCHITECTURE.md`：ProxyMind 客户端内部唯一架构权威，受系统架构约束
+- `ARCHITECTURE_SYSTEM.md`：客户端、AppServer 与 Fabric 的系统级唯一架构权威
+- `ARCHITECTURE.md`：客户端内部唯一架构权威，受系统架构约束
 - `ARCHITECTURE_SCORECARD.md`：阶段性架构评审与成熟度记录，不定义架构事实
 - `docs/README.md`：长文档索引，由 `website/mind/docs_manifest.json` 生成
 - `docs/playbook.api.md`：接口约定与协议说明

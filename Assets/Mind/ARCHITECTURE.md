@@ -1,9 +1,9 @@
-# ProxyMind 客户端架构
+# 客户端架构
 
-本文是 ProxyMind 客户端的架构权威，只定义客户端内部职责、包边界、依赖方向、状态所有权、
+本文是客户端的架构权威，只定义客户端内部职责、包边界、依赖方向、状态所有权、
 生命周期和稳定不变量。需求、修复和重构必须先符合本文，再进入实现。
 
-Mind、AppServer 与 Fabric 的跨系统职责、Authority 和集成边界以
+客户端、AppServer 与 Fabric 的跨系统职责、Authority 和集成边界以
 `ARCHITECTURE_SYSTEM.md` 为准；本文受其约束，不重新定义跨系统事实。
 
 本文不复制以下契约：
@@ -30,7 +30,7 @@ Mind、AppServer 与 Fabric 的跨系统职责、Authority 和集成边界以
 ## 系统边界
 
 ```text
-mind.py
+main.py
   -> composition.py
       -> agent
       -> protocol
@@ -41,7 +41,7 @@ mind.py
 
 | 边界              | 职责                                         | 不得拥有                          |
 |-------------------|----------------------------------------------|-----------------------------------|
-| `mind.py`         | 稳定进程入口和具体工厂选择                   | 领域规则、前端状态、隐式服务定位  |
+| `main.py`         | 稳定进程入口和具体工厂选择                   | 领域规则、前端状态、隐式服务定位  |
 | `composition.py`  | 组装应用宿主、运行资源和公开能力             | 业务分支、协议解析、UI 逻辑       |
 | `agent/`          | 本地代理的领域、用例、编排、端口和持久事实   | 具体 UI、配置路径、HTTP 实现      |
 | `protocol/`       | 可供多前端复用的 `runtime.v1` wire SDK        | 本地运行生命周期、UI 和配置策略   |
@@ -52,6 +52,9 @@ mind.py
 | `metadata/`       | 产品名称、版本、编码和展示元数据             | 配置读取、运行状态                |
 | `npm/`            | npm launcher、平台包和发布流程               | Python 运行时、本地执行状态       |
 | `backend/`        | 独立打包服务                                 | 对客户端包的反向依赖              |
+
+显示名和中文名由 `metadata.const` 提供。运行路径、命令、协议注册名、发布主体和安装身份
+分别保持稳定，不能从展示文本推导。构建工具和官网只向各自的产物投影所需字段。
 
 ## `agent` 分层
 
@@ -124,9 +127,9 @@ stores / capabilities / adapters / infrastructure / frontends
 
 ## 组合与生命周期
 
-`mind.py` 和根 `composition.py` 是唯一具体组合边界：
+`main.py` 和根 `composition.py` 是唯一具体组合边界：
 
-1. `mind.py` 选择应用布局、平台实现、能力工厂和前端入口。
+1. `main.py` 选择应用布局、平台实现、能力工厂和前端入口。
 2. `agent.composition.create_runtime_services` 创建与 UI 无关的运行服务。
 3. 根 `composition.py` 组装应用宿主、Session、执行资源、持久化和服务 owner。
 4. CLI、TUI、MCP 和 Subscription 接收已组装的 host、factory 或 port。
@@ -723,7 +726,7 @@ JS 通过现有 `host.tool` 重新进入工具可见性、schema、审批和 Eff
 引用。收尾失败则回收进程。前端的相邻调用分组不拥有原生资源。
 
 Windows 发布目录为自包含 x64 运行资产，R2 独立归档保存完整运行库；主 wheel、源码分发和
-独立包不携带原生运行库。AppServer 拥有组件发布清单与签名下载地址，Mind 拥有本地安装与缓存。
+独立包不携带原生运行库。AppServer 拥有组件发布清单与签名下载地址，客户端拥有本地安装与缓存。
 缓存按平台、版本和摘要隔离，完整校验后原子发布；同进程工厂固定已校验版本，升级不覆盖旧目录。
 网络不可用时允许复用完整的上次安装；服务端拒绝、清单不匹配或缓存损坏必须显式失败。
 缓存与原生会话生命周期分离，退出会话不删除运行库；安装器只回收持锁的私有暂存目录。

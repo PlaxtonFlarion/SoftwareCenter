@@ -1,6 +1,6 @@
 # Cloudflare Pages 部署
 
-正式域名为 `https://www.appserverx.com`。ProxyMind 维护正文和站点源码，GitHub Actions 校验后同步到
+正式域名为 `https://www.appserverx.com`。客户端仓库维护正文和站点源码，GitHub Actions 校验后同步到
 公共仓库 `PlaxtonFlarion/SoftwareCenter`，Cloudflare Pages 从公共仓库构建静态站点。
 
 ## 项目设置
@@ -65,7 +65,7 @@ SoftwareCenter/
 这里使用相反的跳转方向，将裸域统一到 `www`。
 
 canonical、sitemap 和 robots.txt 均使用 `https://www.appserverx.com`。
-AppServer 首页的 Mind 入口链接到官网；AppServer `/docs` 保持 API 参考职责，并提供官网入口。
+AppServer 首页的客户端入口链接到官网；AppServer `/docs` 保持 API 参考职责，并提供官网入口。
 公网文档不硬编码某个内网 IP 作为用户必须访问的服务地址。
 
 ## 验收与发布顺序

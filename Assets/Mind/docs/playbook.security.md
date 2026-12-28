@@ -199,7 +199,7 @@ private_key="{{ private_key_pem }}"
 ```text
 kind="encrypt"
 output="ciphertext"
-input_value='{"name":"mind"}'
+input_value='{"name":"sample"}'
 key="0123456789abcdef"
 iv="abcdef0123456789"
 mode="cbc"

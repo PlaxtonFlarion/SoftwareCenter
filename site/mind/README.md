@@ -1,4 +1,4 @@
-# Mind 文档中心
+# 文档中心
 
 正式地址：<https://www.appserverx.com/>。
 
