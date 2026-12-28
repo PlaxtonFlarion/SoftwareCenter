@@ -1051,7 +1051,7 @@ Source of Truth
 ```text
 ╔════════════════════════════════════════════╗
 ║                                            ║
-║           MIND AGENT RUNTIME               ║
+║              AGENT RUNTIME                 ║
 ║                                            ║
 ║        ARCHITECTURE SCORECARD              ║
 ║                                            ║

@@ -24,7 +24,7 @@
    `assets/static` 下的图标。官网同步使用配置页的 SVG 图标。
 2. 在各平台执行 `python build.py`。Windows 由构建生成 `build/installer/product.iss` 和向导文案，
    再编译 `build.iss`。macOS 执行 `bash build.sh` 生成对应显示名和版本的 DMG。
-3. 执行 `npm --prefix npm run sync:product` 更新三份包清单并提交。发布时使用
+3. 执行 `npm --prefix npm run sync:product` 同步三份包清单的版本与依赖版本。包描述保持中性，单独改显示名无需改清单。发布时使用
    `npm --prefix npm run sync:applications` 同步本机产物。执行 `npm --prefix website/mind run build`
    验证官网，并运行 `python -m pytest tests/distribution tests/website -q`。
 

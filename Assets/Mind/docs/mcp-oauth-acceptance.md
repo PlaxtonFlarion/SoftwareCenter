@@ -17,9 +17,9 @@ OAuth 在本页指外部 MCP 服务的登录授权；它不替代每次工具操
 
 ## 源码入口与凭据库
 
-激活仓库虚拟环境，使用 `python mind.py` 运行。先执行 `python -m pip check` 确认依赖
-完整，再执行 `python mind.py --version` 和 `python mind.py mcp login --help` 确认入口。
-以下真实服务步骤中的 `mind`，源码运行时统一替换为 Python 和 `mind.py` 的绝对路径；
+激活仓库虚拟环境，使用 `python main.py` 运行。先执行 `python -m pip check` 确认依赖
+完整，再执行 `python main.py --version` 和 `python main.py mcp login --help` 确认入口。
+以下真实服务步骤中的 `mind`，源码运行时统一替换为 Python 和 `main.py` 的绝对路径；
 无需先编译或安装 npm 包。
 
 源码运行需要 `keyring` 及当前平台的系统 adapter。Windows 使用 `pywin32-ctypes`，
@@ -31,7 +31,7 @@ macOS 使用 Keychain API，Linux 源码运行使用 `SecretStorage` 和 `jeepne
 执行后删除；不登录真实账户，不修改默认配置。报告只包含时间、平台、版本、状态和结果。
 
 ```powershell
-python -m tests.manual.mcp_oauth_entry --report "<STATE_ROOT>/reports/mcp-oauth-source.json" --command "<ABSOLUTE_PYTHON>" "<REPO_ROOT>/mind.py"
+python -m tests.manual.mcp_oauth_entry --report "<STATE_ROOT>/reports/mcp-oauth-source.json" --command "<ABSOLUTE_PYTHON>" "<REPO_ROOT>/main.py"
 ```
 
 每次报告使用新文件名，不覆盖旧证据。报告显式记录 `entry_kind=source`，SDK 和 keyring

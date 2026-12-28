@@ -114,7 +114,7 @@ Effect Journal 创建时要求明确的会话坐标；旧表仅从保存的正�
 该目录创建空文件 `continue-delete`。没有该选项时不暂停。Worker 接管、真实权限拒绝与 SQLite
 收尾失败的运维验收复用 `tests/manual/exit_summary_live.py` 的相应函数，故障范围仅限隔离测试身份。
 
-`tests/manual/session_delete_live.py` 从完整 `mind.py` 入口启动原生 TTY，使用用户配置的正式
+`tests/manual/session_delete_live.py` 从完整 `main.py` 入口启动原生 TTY，使用用户配置的正式
 服务地址和当前 Provider，在新建的配置、工作区与状态目录中创建对照会话、根会话和真实
 子代理。回环代理只转发正式服务的响应并记录删除身份与状态，不替代 AppServer 或模型。
 

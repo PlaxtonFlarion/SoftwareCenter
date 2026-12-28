@@ -24,7 +24,6 @@ EMAIL   = r"AceKeppel@outlook.com"
 APP_URL = r"https://github.com/PlaxtonFlarion/SoftwareCenter"
 
 # 既有命令、存储命名空间、协议注册名与发布主体独立于显示名。
-APP_ITEM = "ProxyMind"
 APP_NAME = "mind"
 SERVICE_NAME = "Mind"
 PUBLISHER = "Mind Technologies Inc."

@@ -98,7 +98,7 @@ Windows 发布命令在 AppServer 仓库执行：`python test.py --service cua -
 ZIP 与 Helix 共用 bucket 和 `toolkit-store/Mind/Windows/` 前缀，文件名包含版本和摘要，
 但两者有独立清单项。上传成功后提交清单并部署 AppServer，新客户端进程才能选到新版本。
 上传脚本复用服务端 R2 环境凭据，不在源码保存凭据，不上传 PDB、bin/obj 或临时 ZIP。
-已安装的旧版 `mind` 不会自动使用源码改动。
+已安装的旧版客户端不会自动使用源码改动。
 
 在仓库根目录启动本次源码版本，无需修改全局配置：
 
