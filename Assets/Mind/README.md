@@ -29,12 +29,12 @@
 
 **客户端** 是在终端中处理工程任务的代理工具。你描述目标，它结合模型和可用工具读取项目、执行命令、修改文件，并展示操作过程与结果。可以持续对话，也可以从脚本或其他支持 MCP 的应用调用。
 
-- **可组合**：按当前会话组合 native tools、外部 MCP 和可选 Helix
+- **可组合**：按当前会话组合 native tools、外部 MCP 和可选本地工具服务
 - **可观测**：统一投影模型等待、工具调用、审批、重试和终态
 - **可恢复**：会话、运行事件和关键执行事实按职责持久化
 - **可扩展**：通过明确的工具契约、权限策略和组合边界接入能力
 
-客户端默认不依赖 Helix。设备控制、协议验证、媒体处理和性能采样等 Helix 能力，需要显式接入对应运行组件。
+客户端默认不依赖本地工具服务。设备控制、协议验证、媒体处理和性能采样等扩展能力，需要显式接入对应运行组件。
 
 <a id="quick-start"></a>
 ## ⭐️ 快速开始
@@ -69,14 +69,19 @@ python main.py --help
 mind exec "概述当前项目的目录结构和主要入口"
 ```
 
-本地运行不等于离线运行：模型和会话服务仍需要可用的网络连接。原生代码工具无需 Helix；设备、接口或媒体能力按需接入，见下文[工具来源](#tool-sources)。
+本地运行不等于离线运行：模型和会话服务仍需要可用的网络连接。原生代码工具无需本地工具服务；设备、接口或媒体能力按需接入，见下文[工具来源](#tool-sources)。
 
 <a id="model-config"></a>
 ## ⭐️ 模型配置
 
 用户配置默认位于 `~/.mind/config.toml`。`MIND_HOME` 可以覆盖配置根；运行状态默认仍写入
-同一目录，也可以通过 `MIND_STATE_HOME` 单独指定 history、sessions、reports、Helix 和
+同一目录，也可以通过 `MIND_STATE_HOME` 单独指定 history、sessions、reports 和
 本地 SQLite 的可写根目录。显式状态根不可用时启动会直接失败，不会静默回退。
+
+本地工具服务默认在 `~/.helix/storage/` 写入日志，在其 `outputs/` 子目录保存默认工具输出。
+可以用 `HELIX_HOME` 指定服务根目录，或用优先级更高的 `HELIX_STORAGE_ROOT` 指定存储根目录。
+两者都不继承客户端配置或状态目录。旧目录中的文件不会自动迁移。
+
 下面是一个最小 Provider Profile：
 
 ```toml
@@ -102,13 +107,13 @@ CLI / TUI / stdio MCP / Subscription
                  |
              Agent Runtime
                  |
-    native tools / external MCP / optional Helix
+    native tools / external MCP / optional local tool service
 ```
 
 - **Native tools**：项目检查、受控命令、补丁、图片查看、计划和本地执行能力
 - **External MCP**：通过用户配置接入 Playwright、数据库、知识库等第三方服务
-- **Helix**：按需提供设备、协议、媒体和性能工具，不是客户端的启动前置条件
-- **功能开关**：本地 JavaScript REPL 和原生桌面 `computer` 默认开启；子代理默认关闭。可通过 `[features]` 调整，修改后重启，见[命令行参考](docs/cli-usage.md#进程级选项)。原生桌面工具与 Helix 设备工具是不同入口。
+- **本地工具服务**：按需提供设备、协议、媒体和性能工具，不是客户端的启动前置条件
+- **功能开关**：本地 JavaScript REPL 和原生桌面 `computer` 默认开启；子代理默认关闭。可通过 `[features]` 调整，修改后重启，见[命令行参考](docs/cli-usage.md#进程级选项)。原生桌面工具与设备工具是不同入口。
 
 工具可见性不等于执行授权。实际调用仍受沙箱、审批策略、工具过滤和 Effect 规则约束。
 
@@ -127,7 +132,7 @@ CLI / TUI / stdio MCP / Subscription
 | 环境诊断 | `mind doctor` | 只读检查配置、MCP 和本地运行组件 |
 | MCP 管理 | `mind mcp` | 管理外部 MCP 服务注册 |
 | MCP 服务 | `mind mcp-server` | 通过 stdio 对外暴露 `agent_execute` |
-| Helix 升级 | `mind upgrade helix` | 下载或更新 Helix 运行组件 |
+| 本地工具服务升级 | `mind upgrade helix` | 下载或更新工具服务运行组件 |
 
 完整参数、stdin、图片、模型覆盖、补全和多级帮助见[命令行使用参考](docs/cli-usage.md)。
 

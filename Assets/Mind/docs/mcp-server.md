@@ -78,7 +78,7 @@ codex mcp add local-agent -- python "<REPO_ROOT>/main.py" mcp-server
 3. 接入原生工具和已启用的外部 MCP。
 4. 等待 MCP host 调用 `agent_execute`，并处理请求取消、超时和可选会话续接。
 
-MCP host 断开后，服务会关闭外部 MCP、native coding runtime 和运行报告。服务不会自动启动 Helix，也不提供远程 HTTP transport。
+MCP host 断开后，服务会关闭外部 MCP、native coding runtime 和运行报告。服务不会自动启动本地工具服务，也不提供远程 HTTP transport。
 
 不要在客户端自己的 `~/.mind/config.toml` 的 `[mcp_servers]` 中配置 `mind mcp-server`。客户端服务启动时会读取这些外部服务，把自身放进去会形成递归子进程。
 

@@ -69,7 +69,7 @@ Server contract + protocol/schema + protocol/client
 
 - `exec` 和交互会话共用统一模型轮次、工具生命周期和请求协议
 - `agent` 是订阅入口，负责 `/v1/agents/open`、`/v1/agents/ws`、恢复链路和远端任务映射
-- Helix 是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
+- 本地工具服务是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
 - 工具过滤策略保留独立过滤模式，调用来源确定前不得复用为应用运行模式
 
 维护要求：

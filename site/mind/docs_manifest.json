@@ -175,7 +175,7 @@
       "section": "工具与集成",
       "label": "多媒体链路",
       "category": "执行与取证",
-      "summary": "准备本地媒体工具与输入文件，完成抽帧、转码和音轨处理；按需接入 Helix 录屏与试听。"
+      "summary": "准备本地媒体工具与输入文件，完成抽帧、转码和音轨处理；按需接入设备录屏与音频试听。"
     },
     {
       "source": "docs/playbook.performance.md",

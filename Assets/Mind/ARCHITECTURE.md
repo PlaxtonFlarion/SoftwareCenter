@@ -570,7 +570,7 @@ model intent
 - `workspace/`：工作区命令、补丁、diff 和运行资源；
 - `mcp/`：MCP session、目录、调用和结果适配；
 - `persistence/`：Transcript 和会话索引的具体存储；
-- `services/`：服务 owner、健康、Helix、Turn 环境和配置宿主；
+- `services/`：服务 owner、健康、本地工具服务、Turn 环境和配置宿主；
 - `skills/`、`hooks/`、`sidecars/`、`update/`：对应外部资源的适配与生命周期。
 
 外接 MCP 的 `infrastructure.mcp.stdio_transport` 负责解码前的有界协议帧与 SDK 消息转换，
@@ -643,9 +643,13 @@ Sandbox sidecar 的父控制终端隔离由 `infrastructure.platform` 在启动�
 历史、transcript 和复制内容使用同一份保留输出；工具等待取消不等于后台进程退出。
 
 `MIND_HOME` 是配置根，拥有 `config.toml`、用户规则和 Hook 配置。`MIND_STATE_HOME` 是运行
-状态根，拥有 history、sessions、reports、Helix 和本地 SQLite；未设置时才默认使用
+状态根，拥有 history、sessions、reports 和本地 SQLite；未设置时才默认使用
 `MIND_HOME`。配置文件只要求可读，状态根必须可创建、可写并支持 SQLite 文件锁。显式状态根
 失败时必须中止启动，不得回退到其他账本。
+
+本地工具服务独立管理日志及工具默认输出。存储根依次取 `HELIX_STORAGE_ROOT`、`HELIX_HOME`
+和 `~/.helix`，不从宿主配置根或状态根派生。宿主启动服务时保留显式配置，独立启动
+遵循同一规则。服务在根目录下使用 `storage/` 和 `storage/outputs/`，不迁移旧目录。
 
 内置配置宿主只负责配置 HTTP 页面、路由和进程内生命周期；配置事实仍由
 `infrastructure.config` 所有。`npm/` 只负责 launcher、平台包、产物同步和发布，不参与 Python

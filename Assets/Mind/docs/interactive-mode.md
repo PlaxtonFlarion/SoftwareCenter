@@ -37,7 +37,7 @@
 一句话理解：
 
 - REPL 是连续交互入口
-- 工具范围由本地 runtime、外接 MCP 和 Helix 连接状态共同决定
+- 工具范围由本地 runtime、外接 MCP 和本地工具服务连接状态共同决定
 
 ### 上下文余量
 
@@ -186,7 +186,7 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/effort`：设置主模型推理强度
 - `/preferences`：打开本地 Preferences 页面，用于维护模型、密钥、Base URL 和服务域名配置
 - `/compact`：压缩当前对话上下文，减少后续请求携带的历史体积
-- `/tools`：查看当前可用 MCP 工具，包含原生工具、外部 MCP 和已接入 Helix MCP 工具
+- `/tools`：查看当前可用 MCP 工具，包含原生工具、外部 MCP 和已接入本地 MCP 工具
 - `/hooks`：查看、信任和启停生命周期 Hooks
 - `/review [instructions]`：审查当前 Git 工作区、相对基础分支的改动或指定提交
 - `/agent`：查看和管理当前会话的子 Agent 线程
@@ -202,11 +202,11 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/stop`：停止全部后台终端
 - `/mcp [start|force|stop|restart|status]`：管理外部 MCP 服务
 
-- `/helix-link`：启动或复用 Helix 服务，并将 MCP 接入当前会话
-- `/helix-mode`：在已连接 Helix 的会话中选择 `app / api` 工具过滤器
-- `/helix-unlink`：从当前会话移除 Helix MCP，不停止本地 Helix 服务
-- `/helix-home`：在已连接 Helix 的会话中打开首页
-- `/helix-stop`：停止本地 Helix 服务
+- `/helix-link`：启动或复用本地工具服务，并将 MCP 接入当前会话
+- `/helix-mode`：在已连接本地工具服务的会话中选择 `app / api` 工具过滤器
+- `/helix-unlink`：从当前会话移除本地 MCP，不停止本地工具服务
+- `/helix-home`：在已连接本地工具服务的会话中打开首页
+- `/helix-stop`：停止本地工具服务
 - `/skills`：打开 Skills 列表，可查看并启用或禁用当前可用 Skill
 - `/shutdown`：退出前台并停止本地运行时
 - `/quit`、`/q`、`/exit`、`quit`、`exit`：安全退出
@@ -323,14 +323,16 @@ base_url = ""
 - 如果还没有可复制回复，会提示 `No agent response to copy`
 - 该指令不会发送给模型，也不会修改对话上下文
 
-## Helix 指令
-- `/helix-link`：检查或下载 runtime asset，启动或复用 Helix 服务，并以默认 `app` 过滤器接入当前会话
-- `/helix-mode`：仅在 Helix 已连接时选择 `app / api` 工具过滤器，不启动或接入服务
-- `/helix-unlink`：只从当前会话移除 Helix MCP，不停止本地 Helix 服务；需要时可再次使用 `/helix-link` 接入
-- `/helix-home`：仅在 Helix 已连接时打开首页，不启动或接入服务
-- `/helix-stop`：停止 Helix 服务；原生工具和已连接 external MCP tools 仍可用
+<a id="helix-指令"></a>
+
+## 本地工具服务指令
+- `/helix-link`：检查或下载 runtime asset，启动或复用本地工具服务，并以默认 `app` 过滤器接入当前会话
+- `/helix-mode`：仅在本地工具服务已连接时选择 `app / api` 工具过滤器，不启动或接入服务
+- `/helix-unlink`：只从当前会话移除本地 MCP，不停止本地工具服务；需要时可再次使用 `/helix-link` 接入
+- `/helix-home`：仅在本地工具服务已连接时打开首页，不启动或接入服务
+- `/helix-stop`：停止本地工具服务；原生工具和已连接 external MCP tools 仍可用
 - `/helix-mode` 或 `/helix-home` 发现 runtime asset 缺失时会先显示确认菜单；确认后只下载，完成后需要重新打开应用，取消后不下载
-- runtime asset 已存在但 Helix 未连接时，`/helix-mode` 和 `/helix-home` 会直接提示未连接
+- runtime asset 已存在但本地工具服务未连接时，`/helix-mode` 和 `/helix-home` 会直接提示未连接
 - 接入失败时保留当前会话和已有工具目录
 - 这些指令是本地控制命令，不会发送给模型，也不会作为 MCP 工具调用
 
@@ -353,8 +355,8 @@ base_url = ""
 
 ## `/tools`
 - `/tools`：列出当前 REPL 模式下可见的 MCP 工具
-- Helix 未启动时，仍会显示原生编程工具和已连接 external MCP tools
-- Helix 启动后，会追加 Helix MCP tools
+- 本地工具服务未启动时，仍会显示原生编程工具和已连接 external MCP tools
+- 本地工具服务启动后，会追加本地 MCP tools
 - 该指令只做诊断，不会调用任何工具，也不会发送给模型
 
 ## `/ps` 与 `/stop`

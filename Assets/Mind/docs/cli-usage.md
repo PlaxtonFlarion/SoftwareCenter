@@ -40,7 +40,7 @@ mind [OPTIONS] <COMMAND> [ARGS]
 | `mind agent` | 远端任务订阅命令组（当前子命令为 `listen`） |
 | `mind agent listen` | 监听远端下发任务 |
 | `mind upgrade` | 运行组件升级命令组（当前子命令为 `helix`） |
-| `mind upgrade helix` | 下载或更新 Helix 运行组件 |
+| `mind upgrade helix` | 下载或更新工具服务运行组件 |
 | `mind doctor` | 只读诊断本地运行环境 |
 | `mind mcp` | 外部 MCP 服务命令组 |
 | `mind mcp list/get/add/remove/enable/disable/login/logout/help` | 管理外部 MCP 服务注册与本地 OAuth 凭据 |
@@ -104,7 +104,7 @@ mind -H api "检查接口"
 |------|------|
 | `-m, --model <MODEL>` | 为本次运行覆盖主模型 |
 | `-i, --image <FILE>` | 添加初始图片；可重复，也可用逗号分隔多个路径 |
-| `-H, --helix [PROFILE]` | 接入 Helix；省略 profile 时使用 `app`，也可选择 `api` |
+| `-H, --helix [PROFILE]` | 接入本地工具服务；省略 profile 时使用 `app`，也可选择 `api` |
 
 `-m` 是本次运行的临时覆盖，不会写入持久配置。需要在交互会话中持久修改模型时，使用 `/model` 或 `/preferences`。
 
@@ -127,10 +127,10 @@ mind exec -s workspace-write -a on-request -m gpt-5.5 "修复测试失败"
 # 输出 newline-delimited JSON 事件
 mind exec --json "检查当前项目"
 
-# 本次运行启动或复用 Helix；省略 profile 时使用 app
+# 本次运行启动或复用本地工具服务；省略 profile 时使用 app
 mind exec --helix "检查设备状态"
 
-# 接入 Helix 并使用 api 工具过滤器
+# 接入本地工具服务并使用 api 工具过滤器
 mind exec --helix api "检查接口状态"
 ```
 
@@ -140,7 +140,7 @@ mind exec --helix api "检查接口状态"
 |------|------|
 | `--json` | 输出 JSONL 事件流 |
 | `--dangerously-bypass-hook-trust` | 本次执行跳过已启用 Hook 的当前内容信任检查 |
-| `-H, --helix [PROFILE]` | 启动或复用本地 Helix；profile 可选 `app` 或 `api`，默认 `app` |
+| `-H, --helix [PROFILE]` | 启动或复用本地工具服务；profile 可选 `app` 或 `api`，默认 `app` |
 | `-i, --image <FILE>` | 添加图片附件 |
 | `-m, --model <MODEL>` | 临时覆盖本次请求使用的主模型 |
 
@@ -216,7 +216,7 @@ mind resume --helix api
 | `--include-non-interactive` | 同时显示由非交互命令创建的会话 |
 | `-i, --image <FILE>` | 为恢复后的首条消息添加图片 |
 | `-m, --model <MODEL>` | 临时覆盖恢复会话使用的主模型 |
-| `-H, --helix [PROFILE]` | 恢复时接入 Helix；省略 profile 时使用 `app` |
+| `-H, --helix [PROFILE]` | 恢复时接入本地工具服务；省略 profile 时使用 `app` |
 
 根命令上的 `-i/--image` 和 `-m/--model` 同样会传播给 `resume`；子命令模型优先，图片按顺序合并。
 
@@ -533,14 +533,14 @@ URL 请求先展示目标域名和完整地址，只有选择 `Open URL` 才调�
 mind doctor
 mind doctor --json
 
-# 监听远端下发任务，需要 Helix app 时添加 --helix
+# 监听远端下发任务，需要本地工具服务 app 时添加 --helix
 mind agent listen
 mind agent listen --helix
 
-# 使用 Helix api 工具过滤器
+# 使用本地工具服务 api 工具过滤器
 mind agent listen --helix api
 
-# 更新 Helix 运行组件
+# 更新工具服务运行组件
 mind upgrade helix
 
 # 通过 stdio 向 MCP host 暴露服务
@@ -565,7 +565,7 @@ mind help mcp add
 - `-c/--config` 和 `-p/--profile` 是进程级选项，可以跨命令层级提取。
 - 根命令的图片和模型会传播给 `exec` 与 `resume`。
 - 图片会合并；具体子命令上的模型会覆盖根模型。
-- 不传 `--helix` 时不连接 Helix；传入但省略 profile 时使用 `app`。
+- 不传 `--helix` 时不连接本地工具服务；传入但省略 profile 时使用 `app`。
 - `exec` 的显式 prompt 可以和非交互 stdin 同时使用。
 - `mcp add ... -- <COMMAND>` 中 `--` 之后的参数只属于 stdio 子进程。
 - 遇到组合疑问时，以 `mind --help` 和 `mind <command> --help` 的当前输出为准。
