@@ -1,6 +1,6 @@
 # 订阅模式
 
-> 当前客户端仅启用本地执行，未启用远端订阅。`mind agent listen` 和 `/listen start` 不会建立连接。
+> 当前客户端仅启用本地执行，未启用远端订阅。`pika agent listen` 和 `/listen start` 不会建立连接。
 > 本文保留原有协议的集成说明。运行本地任务请参阅[本地执行](../README.md#本地执行)。
 
 ## 部署配置
@@ -25,13 +25,13 @@
 
 ## 怎么读这页
 
-**最短操作路径**：运行 `mind agent listen` → 用 `/listen status` 确认 ready → 用 `/mailbox` 查看新消息 → 选择消息并 Run → 检查执行结果。
+**最短操作路径**：运行 `pika agent listen` → 用 `/listen status` 确认 ready → 用 `/mailbox` 查看新消息 → 选择消息并 Run → 检查执行结果。
 
 停止接收新消息用 `/listen stop`。停止监听会保留本进程中的待处理消息；退出进程会丢失临时收件箱，Auto-run 也不会带到下次启动。协议接入者继续阅读[协议时序](#协议时序)与[恢复与重连](#恢复与重连)。
 
 ## 在 Web 中操作设备
 
-1. 在客户端执行 `/listen start`，或从终端运行 `mind agent listen`。
+1. 在客户端执行 `/listen start`，或从终端运行 `pika agent listen`。
 2. 输入 `/web connect` 打开本机连接中心（默认 `http://127.0.0.1:37300/agent`）。连接成功后会显示设备 API Key；支持显示、隐藏和复制。尚未取得密钥时页面提供启动命令与连接状态。
 3. 点击打开网页版的按钮，把密钥粘贴到连接窗口。之后在客户端使用 `/web` 可直达当前服务端的 `/chat` 对话页。
 4. 在 `/mailbox` 开启 Auto-run 后，Web 提交的任务会自动开始；未开启时仍需在客户端选择 Run。
@@ -79,7 +79,7 @@
 当执行：
 
 ```text
-mind agent listen
+pika agent listen
 ```
 
 本地会按下面的顺序进入监听模式：
@@ -120,7 +120,7 @@ mind agent listen
 高层时序可以理解成：
 
 ```text
-mind agent listen
+pika agent listen
   ↓
 POST /v1/agents/open
   ↓

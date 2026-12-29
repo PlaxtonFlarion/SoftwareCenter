@@ -2,9 +2,9 @@
 # Notes: ==== Runtime ====
 
 # 展示元数据供客户端和发布工具读取，官网在无客户端依赖时解析字面量。
-APP_DESC    = r"Mind"
-APP_CN      = r"代理思维"
-APP_VERSION = r"1.3.2"
+APP_DESC    = r"Pika"
+APP_CN      = r"浮点宇宙"
+APP_VERSION = r"0.1.0"
 DOCS_ORIGIN = "https://docs.appserverx.com"
 APP_YEAR    = r"2026"
 APP_LICENSE = r"Proprietary License"
@@ -25,12 +25,12 @@ EMAIL   = r"AceKeppel@outlook.com"
 APP_URL = r"https://github.com/PlaxtonFlarion/SoftwareCenter"
 
 # 既有命令、存储命名空间、协议注册名与发布主体独立于显示名。
-APP_NAME = "mind"
+APP_NAME = "pika"
 TOOL_SERVICE_COMPONENT = "helix"
 SERVICE_NAME = "agent-client"
 PUBLISHER = AUTHOR
 WINDOWS_ENGINE = "ClientRuntime"
-MACOS_BUNDLE_ID = "Mind"
+MACOS_BUNDLE_ID = "Pika"
 WINDOWS_ICON = "schematic/resources/icons/app_windows_icn.ico"
 MACOS_ICON = "schematic/resources/images/macos/app_macos_icn.png"
 

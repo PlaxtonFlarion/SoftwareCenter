@@ -3,7 +3,7 @@ title: 常用命令速查
 description: 按目标查找命令，区分终端入口、对话内操作与任务执行中的快捷键。
 ---
 
-`mind …` 命令在系统终端中执行；以 `/` 开头的命令在交互对话中输入。完整参数见[命令行使用参考](/generated/cli-usage/)，对话操作见[交互模式](/generated/interactive-mode/)。
+`pika …` 命令在系统终端中执行；以 `/` 开头的命令在交互对话中输入。完整参数见[命令行使用参考](/generated/cli-usage/)，对话操作见[交互模式](/generated/interactive-mode/)。
 
 <nav class="reading-path" aria-label="命令分类"><a href="#终端命令">终端命令</a><a href="#对话内操作">对话内操作</a><a href="#常用快捷键">快捷键</a></nav>
 
@@ -11,13 +11,13 @@ description: 按目标查找命令，区分终端入口、对话内操作与任�
 
 | 命令 | 用途 |
 | --- | --- |
-| `mind` | 开始持续对话 |
-| `mind exec "任务"` | 执行单次任务 |
-| `mind resume` | 恢复已有会话 |
-| `mind doctor` | 只读检查本地环境 |
-| `mind agent listen` | 监听远端任务 |
-| `mind mcp-server` | 启动 stdio MCP 服务 |
-| `mind --help` | 查看命令帮助 |
+| `pika` | 开始持续对话 |
+| `pika exec "任务"` | 执行单次任务 |
+| `pika resume` | 恢复已有会话 |
+| `pika doctor` | 只读检查本地环境 |
+| `pika agent listen` | 监听远端任务 |
+| `pika mcp-server` | 启动 stdio MCP 服务 |
+| `pika --help` | 查看命令帮助 |
 
 ## 对话内操作
 

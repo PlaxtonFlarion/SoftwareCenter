@@ -5,14 +5,14 @@ Hook 是在指定事件发生时运行的脚本或 MCP 工具。例如，在工�
 **先完成一个最小 Hook**
 
 1. 在项目中准备可独立运行的检查脚本，例如 `scripts/check_tool.py`。下面的配置只引用脚本，不会替你创建它。
-2. 在可信项目的 `.mind/hooks.json` 中保存下方示例，或使用对应的 TOML 配置；同一层选择一种表示。
+2. 在可信项目的 `.pika/hooks.json` 中保存下方示例，或使用对应的 TOML 配置；同一层选择一种表示。
 3. 打开 `/hooks`，查看发现错误、审核脚本内容，再信任并启用该项。
 4. 发起一次匹配事件，检查 Hook 输出。若修改脚本或配置，重新核对信任状态。
 
 
 Hooks 可以写入配置层的 `config.toml`，也可以放在同目录的独立
-`hooks.json`。用户层对应 `~/.mind/config.toml` 和 `~/.mind/hooks.json`；可信
-项目对应 `.mind/config.toml` 和 `.mind/hooks.json`。同一层同时使用两种表示时会
+`hooks.json`。用户层对应 `~/.pika/config.toml` 和 `~/.pika/hooks.json`；可信
+项目对应 `.pika/config.toml` 和 `.pika/hooks.json`。同一层同时使用两种表示时会
 全部加载并产生 discovery warning，通常应只保留一种。
 
 独立文件只接受 `description` 和 `hooks` 两个根字段，事件结构与 TOML 配置一致：

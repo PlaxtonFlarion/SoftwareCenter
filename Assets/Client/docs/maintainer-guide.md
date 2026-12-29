@@ -54,7 +54,7 @@
 
 宿主只携带配套 SDK、安装器和许可。`schematic/kernel/` 只允许 `kernel.LICENSE` 和 `kernel.NOTICE`。构建同时校验 SDK wheel、内核版本和程序组摘要。执行内核、Sky、RG、工具服务和 CUA 均独立分发。
 
-首次使用本机执行能力时，宿主调用 `zyra verify kernel --client mind --expected-version <SDK版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。服务启动时还要匹配 SDK 版本。旧 SDK 只使用仍获授权的对应版本。匹配失败会停止启动。
+首次使用本机执行能力时，宿主调用 `zyra verify kernel --client pika --expected-version <SDK版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。服务启动时还要匹配 SDK 版本。旧 SDK 只使用仍获授权的对应版本。匹配失败会停止启动。
 
 开发时也可以在同一份源码树中构建 `npm run build:server`，在客户端虚拟环境执行
 `python -m pip install /path/to/Eidos/sdk/python`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
@@ -70,7 +70,7 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 
 ## 更换产品显示名
 
-在 `metadata/const.py` 修改 `APP_DESC` 和 `APP_CN`，保留字符串字面量。版本和年份分别由
+在 `metadata/const.py` 修改 `APP_DESC` 和 `APP_CN`，保留字符串字面量，同步更新仓库 `README.md` 的首行标题。版本和年份分别由
 `APP_VERSION` 和 `APP_YEAR` 提供。使用可作为应用文件名的纯文本。官网从源码生成展示数据，
 配置页和终端读取相同常量。订阅返回的网页品牌参数由服务端管理。
 
@@ -82,7 +82,7 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 3. 执行 `npm --prefix website/docs run build`
    验证官网，并运行 `python -m pytest tests/distribution tests/website -q`。
 
-改名保留 `mind`、`@craftline/mind`、`MIND_HOME`、`MIND_STATE_HOME`、原配置和凭据路径，
+仅更新显示名时保留 `pika`、`@popkit/pika`、`PIKA_HOME`、`PIKA_STATE_HOME`、原配置和凭据路径，
 以及协议注册名、发布主体、安装目录、安装器 AppId、macOS Bundle ID 和发布地址。
 许可证中的历史署名独立维护。上述标识若需迁移，应单独验证升级和跨版本兼容性。
 
@@ -98,7 +98,7 @@ Windows x64 的桌面组件需要 .NET 10，macOS ARM64 需要 Xcode。macOS 桌
 
 1. 将本批每个组件的版本目录上传至桶内 `<组件>/<平台>/<版本>/`，里面只有 `<完整 SHA-256>.zip` 和 `version.json`。保留旧版本，禁止用不同内容覆盖同一版本号。
 2. 确认 ZIP 可公开下载、字节数和 SHA-256 匹配，再上传或覆盖 `<组件>/<平台>/stable.signed.json`。稳定清单和版本记录应禁用缓存。手工上传无法保证多文件同时生效，请避免并行操作同一平台的同一组件。
-3. 用本批发行目录内的安装器执行 `zyra check <组件> --client mind`，核对版本和摘要。清单有效期 90 天，过期前用原始发行内容重新签发并手工更新。新版本保留一个已授权的回滚项。
+3. 用本批发行目录内的安装器执行 `zyra check <组件> --client pika`，核对版本和摘要。清单有效期 90 天，过期前用原始发行内容重新签发并手工更新。新版本保留一个已授权的回滚项。
 
 首次打包确认当前平台尚无正式清单后，在用户目录 `~/.config/agent-client/releases/<平台>/` 创建签名密钥。**妥善保管 `signing.pem` 和 `signing.pub`，换电脑时将该平台的原文件安全迁回相同目录。** 不要上传这些文件或提交到仓库。后续两条命令复用同平台密钥。已有签名配置时，`PUBLIC_RUNTIME_SIGNING_KEY` 应指向仓库外的 Ed25519 私钥，配套设置 `PUBLIC_RUNTIME_PUBLIC_KEY`。公钥变更需要更新客户端信任配置。
 
@@ -107,7 +107,7 @@ Windows x64 的桌面组件需要 .NET 10，macOS ARM64 需要 Xcode。macOS 桌
 - 本地工具服务注册名为 `tool-service`，MCP 端点为 `/tools/mcp`。客户端和服务端使用
   `https://auth.tools.local/issuer` 和 `tool-service-mcp` 校验签发者和受众。两端需要配套升级。
 - 客户端和 npm 平台包均不捆绑工具服务。先发布独立服务归档和对应平台清单，再验证
-  `mind upgrade helix`。工具服务从 0.2.0 起由宿主启动时传入本地认证凭据。新版本需配套宿主。
+  `pika upgrade helix`。工具服务从 0.2.0 起由宿主启动时传入本地认证凭据。新版本需配套宿主。
   安装根下的 `runtimes/<组件>/<平台>/<完整摘要>/` 存放工具服务与桌面组件，`runtimes/cua_node/<摘要前16位>/bin/` 存放 Node 和 `node_modules`。搜索工具和原生内核分别放在各自的 `bin/<摘要前16位>/`，安装器记录在 `.installer/`。更新不会覆盖正在使用的旧目录。
 - Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 从 `artifacts/client/`
   同步，两端的 CLI 运行目录均为 `applications/ClientRuntime/`。macOS 的完整应用由 DMG 分发。
@@ -153,7 +153,7 @@ python -m pytest tests/agent/application/config/test_feature_config.py tests/inf
 运行真实 JavaScript 集成测试前，将 `ZYRA_BIN` 设为可信 Zyra 可执行文件的绝对路径，
 使用该程序为客户端预装支持 `node_repl.protocol = 1`、`nodeRepl.write` 和
 `nodeRepl.capabilities` 的 Sky，并确认
-`zyra verify sky --client mind` 成功。若指定 `ZYRA_INSTALL_ROOT`，安装、核验和测试
+`zyra verify sky --client pika` 成功。若指定 `ZYRA_INSTALL_ROOT`，安装、核验和测试
 须使用同一目录。运行 `python -m pytest tests/integration/test_js_repl.py -q`
 验证真实工作进程、会话复用和重置。此处沿用历史测试文件名，模型工具名为
 `cua_repl_js` 和 `cua_repl_js_reset`。

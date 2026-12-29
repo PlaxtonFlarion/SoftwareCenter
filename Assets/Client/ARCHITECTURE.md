@@ -555,9 +555,9 @@ Windows 受限令牌仅支持缓冲输出，交互式 PTY 请求在执行前拒�
 会话的资源移除不立即删除完成快照。TUI 按所属会话、进程身份提交一次命令完成记录，普通
 历史、transcript 和复制内容使用同一份保留输出；工具等待取消不等于后台进程退出。
 
-`MIND_HOME` 是配置根，拥有 `config.toml`、用户规则和 Hook 配置。`MIND_STATE_HOME` 是运行
+`PIKA_HOME` 是配置根，拥有 `config.toml`、用户规则和 Hook 配置。`PIKA_STATE_HOME` 是运行
 状态根，拥有 history、sessions、reports 和本地 SQLite；未设置时才默认使用
-`MIND_HOME`。配置文件只要求可读，状态根必须可创建、可写并支持 SQLite 文件锁。显式状态根
+`PIKA_HOME`。配置文件只要求可读，状态根必须可创建、可写并支持 SQLite 文件锁。显式状态根
 失败时必须中止启动，不得回退到其他账本。
 
 源码启动可复用同级内核交付目录或仓库内按平台隔离的构建缓存，本地执行前核对 SDK 版本、固定文件集合和完整摘要。

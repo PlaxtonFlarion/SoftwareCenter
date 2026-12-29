@@ -2,7 +2,7 @@
 
 > 权威参考：本页维护全部 REPL slash 命令、参数和行为。README 与官网入口页只保留摘要和跳转链接。
 
-运行 `mind` 后，会进入可持续对话的终端界面（TUI，也称 REPL）。普通文本用于描述任务，以 `/` 开头的命令用于管理模型、会话和工具。你可以在同一会话中反复补充要求，不必每次重新启动程序。
+运行 `pika` 后，会进入可持续对话的终端界面（TUI，也称 REPL）。普通文本用于描述任务，以 `/` 开头的命令用于管理模型、会话和工具。你可以在同一会话中反复补充要求，不必每次重新启动程序。
 
 第一次使用可按这个顺序操作：`/preferences` 配置模型 → 输入一个只读检查目标 → 查看回复与工具记录 → 再提出具体修改。遇到审批时，先核对动作及目标，再决定是否允许。
 
@@ -118,7 +118,7 @@ TUI 在 raw mode 生命周期内按 Codex 的策略启用增强键盘协议，�
 `Ctrl+I/Tab`、`Ctrl+H/Backspace`、Shift 修饰键和 chord 第二键的 Alt 修饰保持独立；
 退出或临时进入 cooked mode 时会成对恢复终端状态。iTerm2、Ghostty 和 tmux xterm 使用不报告
 Release 的兼容模式，tmux csi-u 同时启用 modifyOtherKeys 2；WSL 的 VS Code 终端默认禁用，
-可用 `MIND_TUI_DISABLE_KEYBOARD_ENHANCEMENT=false` 显式覆盖。其他不支持增强协议的终端继续
+可用 `PIKA_TUI_DISABLE_KEYBOARD_ENHANCEMENT=false` 显式覆盖。其他不支持增强协议的终端继续
 使用可区分的旧式按键，增强协议专属别名不会错误触发其他动作。
 菜单、审批、排队提示、footer 和帮助页均从同一运行时映射生成快捷键标签。
 
@@ -407,7 +407,7 @@ exit
 ```text
 ■ Token usage: total=2,701 input=2,687 (+ 14,976 cached) output=14
 ■ To continue this session, run:
-  mind resume <sid>
+  pika resume <sid>
 ```
 
 上例数字仅说明排版，实际计数来自 Eidos 的累计用量报告。若仍有未确认的任务或手动压缩，

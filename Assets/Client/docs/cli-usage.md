@@ -14,53 +14,53 @@
 | 添加工具服务、配置登录 | [外部 MCP 管理](#外部-mcp-管理) |
 | 排查环境、更新组件、设置补全 | [其他命令](#其他命令) |
 
-示例中的 `mind ...` 在系统终端执行，`/model` 等命令在客户端对话中输入。`<目录>`、`<name>` 等尖括号内容是需要替换的占位符，不要连尖括号一起输入。
+示例中的 `pika ...` 在系统终端执行，`/model` 等命令在客户端对话中输入。`<目录>`、`<name>` 等尖括号内容是需要替换的占位符，不要连尖括号一起输入。
 
 ## 基本结构
 
 ```text
-mind [OPTIONS] [PROMPT]
-mind [OPTIONS] <COMMAND> [ARGS]
+pika [OPTIONS] [PROMPT]
+pika [OPTIONS] <COMMAND> [ARGS]
 ```
 
 - 不带子命令时进入交互模式，可附带一条初始提示词。
-- 单次非交互任务使用 `mind exec`，也可以使用短别名 `mind e`。
-- 使用 `mind <command> --help` 查看某个命令的实时参数；例如 `mind exec --help`。
-- 使用 `mind help <command...>` 也可以查看多级命令帮助；例如 `mind help mcp add`。
+- 单次非交互任务使用 `pika exec`，也可以使用短别名 `pika e`。
+- 使用 `pika <command> --help` 查看某个命令的实时参数；例如 `pika exec --help`。
+- 使用 `pika help <command...>` 也可以查看多级命令帮助；例如 `pika help mcp add`。
 
 当前命令如下：
 
 | 命令 | 用途 |
 |------|------|
-| `mind` | 进入交互模式 |
-| `mind exec` / `mind e` | 执行一次非交互任务 |
-| `mind resume` | 恢复已有交互会话 |
-| `mind archive` | 按会话 ID 或标题归档会话 |
-| `mind unarchive` | 按会话 ID 或标题恢复归档会话 |
-| `mind agent listen` | 保留的订阅入口，本地执行模式下不可用 |
-| `mind upgrade` | 运行组件升级命令组（当前子命令为 `helix`） |
-| `mind upgrade helix` | 下载或更新工具服务运行组件 |
-| `mind doctor` | 只读诊断本地运行环境 |
-| `mind mcp` | 外部 MCP 服务命令组 |
-| `mind mcp list/get/add/remove/enable/disable/login/logout/help` | 管理外部 MCP 服务注册与本地 OAuth 凭据 |
-| `mind mcp-server` | 通过 stdio 暴露 MCP 服务 |
-| `mind completion` | 生成 shell 补全脚本 |
-| `mind help [COMMAND...]` | 查看根命令或多级子命令帮助 |
+| `pika` | 进入交互模式 |
+| `pika exec` / `pika e` | 执行一次非交互任务 |
+| `pika resume` | 恢复已有交互会话 |
+| `pika archive` | 按会话 ID 或标题归档会话 |
+| `pika unarchive` | 按会话 ID 或标题恢复归档会话 |
+| `pika agent listen` | 保留的订阅入口，本地执行模式下不可用 |
+| `pika upgrade` | 运行组件升级命令组（当前子命令为 `helix`） |
+| `pika upgrade helix` | 下载或更新工具服务运行组件 |
+| `pika doctor` | 只读诊断本地运行环境 |
+| `pika mcp` | 外部 MCP 服务命令组 |
+| `pika mcp list/get/add/remove/enable/disable/login/logout/help` | 管理外部 MCP 服务注册与本地 OAuth 凭据 |
+| `pika mcp-server` | 通过 stdio 暴露 MCP 服务 |
+| `pika completion` | 生成 shell 补全脚本 |
+| `pika help [COMMAND...]` | 查看根命令或多级子命令帮助 |
 
 ## 进程级选项
 
 配置、沙箱和审批选项都是进程级选项，可以写在子命令之前或之后：
 
 ```powershell
-mind -p work exec "检查当前项目"
-mind exec "检查当前项目" -p work
-mind exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort="high"'
+pika -p work exec "检查当前项目"
+pika exec "检查当前项目" -p work
+pika exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort="high"'
 ```
 
 | 选项 | 说明 |
 |------|------|
 | `-c, --config <key=value>` | 按点路径临时覆盖配置；值优先按 TOML 解析，可重复传入 |
-| `-p, --profile <PROFILE>` | 在基础配置之上叠加 `~/.mind/<name>.config.toml` |
+| `-p, --profile <PROFILE>` | 在基础配置之上叠加 `~/.pika/<name>.config.toml` |
 | `-C, --cd <DIR>` | 为交互、resume、exec 或 agent listen 指定本次工作目录；目录必须存在 |
 | `-s, --sandbox <MODE>` | 选择 `read-only`、`workspace-write` 或 `danger-full-access` |
 | `-a, --ask-for-approval <POLICY>` | 选择 `untrusted`、`on-request` 或 `never` |
@@ -92,8 +92,8 @@ subagents = false
 启动时不下载 Sky。首次执行会让 Zyra 先核验 Sky，必要时再尝试安装。
 已有运行库通过离线核验后可以直接使用。后台每天最多检查一次，更新在新进程生效。
 终端和 MCP 在准备工作区时通过 Zyra 校验或安装 ripgrep，失败时保留系统命令路径。
-使用包含可信 Sky 发行源的 Zyra 构建。首次执行前也可运行 `zyra ensure sky --client mind`，通过
-`zyra verify sky --client mind` 进行离线核验。自定义安装根目录时，执行这些命令及启动
+使用包含可信 Sky 发行源的 Zyra 构建。首次执行前也可运行 `zyra ensure sky --client pika`，通过
+`zyra verify sky --client pika` 进行离线核验。自定义安装根目录时，执行这些命令及启动
 客户端需使用同一个 `ZYRA_INSTALL_ROOT`。仅开启 JS 不会获得桌面权限。
 
 在 JS 中用 `nodeRepl.write(JSON.stringify(nodeRepl.capabilities))` 查看可用接口。
@@ -112,11 +112,11 @@ JavaScript 单元报错或超时时，工具会向模型返回错误码和有长
 ## 交互模式
 
 ```powershell
-mind
-mind "先检查当前项目结构"
-mind -m gpt-5.5 "先检查当前项目结构"
-mind -i .\screen.png "分析这张截图"
-mind -H api "检查接口"
+pika
+pika "先检查当前项目结构"
+pika -m gpt-5.5 "先检查当前项目结构"
+pika -i .\screen.png "分析这张截图"
+pika -H api "检查接口"
 ```
 
 根命令支持：
@@ -147,27 +147,27 @@ mind -H api "检查接口"
 ## 单次执行
 
 ```powershell
-mind exec [OPTIONS] [PROMPT]
-mind e [OPTIONS] [PROMPT]
+pika exec [OPTIONS] [PROMPT]
+pika e [OPTIONS] [PROMPT]
 ```
 
 常用示例：
 
 ```powershell
 # 非交互运行默认使用 read-only 和 never
-mind exec "检查当前项目并给出结论"
+pika exec "检查当前项目并给出结论"
 
 # 选择沙箱、审批策略和本次模型
-mind exec -s workspace-write -a on-request -m gpt-5.5 "修复测试失败"
+pika exec -s workspace-write -a on-request -m gpt-5.5 "修复测试失败"
 
 # 输出 newline-delimited JSON 事件
-mind exec --json "检查当前项目"
+pika exec --json "检查当前项目"
 
 # 本次运行启动或复用本地工具服务；省略 profile 时使用 app
-mind exec --helix "检查设备状态"
+pika exec --helix "检查设备状态"
 
 # 接入本地工具服务并使用 api 工具过滤器
-mind exec --helix api "检查接口状态"
+pika exec --helix api "检查接口状态"
 ```
 
 `exec` 选项：
@@ -185,28 +185,28 @@ mind exec --helix api "检查接口状态"
 图片选项可以写在 `exec` 前，也可以写在 `exec` 的 prompt 前后：
 
 ```powershell
-mind -i .\overview.png exec "分析图片"
-mind exec -i .\overview.png "分析图片"
-mind exec "分析图片" -i .\overview.png
+pika -i .\overview.png exec "分析图片"
+pika exec -i .\overview.png "分析图片"
+pika exec "分析图片" -i .\overview.png
 ```
 
 多张图片可以重复传入选项，也可以使用逗号分隔：
 
 ```powershell
-mind exec "比较两张图片" -i .\before.png -i .\after.png
-mind exec "比较两张图片" --image ".\before.png,.\after.png"
+pika exec "比较两张图片" -i .\before.png -i .\after.png
+pika exec "比较两张图片" --image ".\before.png,.\after.png"
 ```
 
 根命令和 `exec` 子命令都提供图片时，会按命令行顺序合并，不会互相覆盖：
 
 ```powershell
-mind -i .\overview.png exec -i .\detail.png "结合全图和细节图分析"
+pika -i .\overview.png exec -i .\detail.png "结合全图和细节图分析"
 ```
 
 路径包含空格或其他特殊字符时应加引号：
 
 ```powershell
-mind exec "这是什么图" --image "C:\Users\Administrator\Downloads\公司文档\18891368635813248.png"
+pika exec "这是什么图" --image "C:\Users\Administrator\Downloads\公司文档\18891368635813248.png"
 ```
 
 ### 模型组合
@@ -214,8 +214,8 @@ mind exec "这是什么图" --image "C:\Users\Administrator\Downloads\公司文�
 模型可以放在根命令或 `exec` 子命令：
 
 ```powershell
-mind -m gpt-5.5 exec "检查当前项目"
-mind exec "检查当前项目" -m gpt-5.5
+pika -m gpt-5.5 exec "检查当前项目"
+pika exec "检查当前项目" -m gpt-5.5
 ```
 
 两处都传入时，离具体命令更近的 `exec --model` 优先。模型覆盖只作用于本次执行，不写入 `config.toml`。
@@ -225,24 +225,24 @@ mind exec "检查当前项目" -m gpt-5.5
 显式 prompt 可以和管道输入同时使用。管道内容会作为 `<stdin>...</stdin>` 上下文附加到 prompt：
 
 ```powershell
-Get-Content .\build.log | mind exec "总结失败原因"
-git diff | mind exec "审查这些改动"
+Get-Content .\build.log | pika exec "总结失败原因"
+git diff | pika exec "审查这些改动"
 ```
 
 使用 `-` 可以明确要求从标准输入读取完整 prompt；省略 prompt 时，非交互标准输入也会被读取：
 
 ```powershell
-Get-Content .\task.txt | mind exec -
-Get-Content .\task.txt | mind exec
+Get-Content .\task.txt | pika exec -
+Get-Content .\task.txt | pika exec
 ```
 
 ## 恢复会话
 
 ```powershell
-mind resume
-mind resume --last
-mind resume <SESSION_ID> "继续检查剩余问题"
-mind resume --helix api
+pika resume
+pika resume --last
+pika resume <SESSION_ID> "继续检查剩余问题"
+pika resume --helix api
 ```
 
 | 选项 | 说明 |
@@ -267,8 +267,8 @@ Enter 确认，数字直接选择，Esc 使用会话目录，Ctrl+C/Ctrl+D 退�
 单次 Current 使用活动目录，记忆 Current 使用本次启动目录。显式 `-C/--cd` 优先于记忆策略：
 
 ```powershell
-mind resume <SESSION_ID> --cd D:\Projects\Current
-mind -c 'tui.resume_cwd="session"' resume --last --all
+pika resume <SESSION_ID> --cd D:\Projects\Current
+pika -c 'tui.resume_cwd="session"' resume --last --all
 ```
 
 未配置策略且历史没有目录元数据时沿用活动目录；明确使用 Session 却缺少元数据时报告错误。
@@ -285,8 +285,8 @@ mind -c 'tui.resume_cwd="session"' resume --last --all
 ## 会话归档
 
 ```powershell
-mind archive <SESSION_ID_OR_TITLE>
-mind unarchive <SESSION_ID_OR_TITLE>
+pika archive <SESSION_ID_OR_TITLE>
+pika unarchive <SESSION_ID_OR_TITLE>
 ```
 
 `archive` 将匹配到的会话标记为 archived，`unarchive` 将其恢复为 active。目标可以是会话 ID，
@@ -297,22 +297,22 @@ mind unarchive <SESSION_ID_OR_TITLE>
 ### 查询和启停
 
 ```powershell
-mind mcp list
-mind mcp list --json
-mind mcp get playwright
-mind mcp get playwright --json
-mind mcp enable playwright
-mind mcp disable playwright
-mind mcp remove playwright
-mind mcp help
-mind mcp help add
+pika mcp list
+pika mcp list --json
+pika mcp get playwright
+pika mcp get playwright --json
+pika mcp enable playwright
+pika mcp disable playwright
+pika mcp remove playwright
+pika mcp help
+pika mcp help add
 ```
 
 ### 添加远端服务
 
 ```powershell
-mind mcp add dbhub --url https://example.com/mcp
-mind mcp add dbhub --url https://example.com/mcp `
+pika mcp add dbhub --url https://example.com/mcp
+pika mcp add dbhub --url https://example.com/mcp `
   --bearer-token-env-var DBHUB_TOKEN `
   --env-http-header "X-Tenant=DBHUB_TENANT" `
   --required
@@ -341,7 +341,7 @@ mind mcp add dbhub --url https://example.com/mcp `
 例如，只使用一个服务中的两个工具：
 
 ```shell
-mind mcp add docs --url https://example.com/mcp --enabled-tool search --enabled-tool fetch
+pika mcp add docs --url https://example.com/mcp --enabled-tool search --enabled-tool fetch
 ```
 
 对应 TOML 配置：
@@ -360,16 +360,16 @@ enabled_tools = ["search", "fetch"]
 ### OAuth 浏览器登录
 
 ```shell
-mind mcp login docs
+pika mcp login docs
 ```
 
 使用 Streamable HTTP 服务，不要同时配置 Bearer 或 Authorization 请求头。客户端将登录请求交给 Eidos 并打开授权页。浏览器没有自动打开时，可自行访问终端显示的授权地址。等待终端确认完成，勿分享该地址或浏览器回调。
 
 服务名请使用字母、数字、下划线或连字符。当前登录入口不接受查询参数或自定义客户端元数据 URL。旧版宿主凭据不会自动导入，请重新登录。
 
-在远程终端上执行 `mind mcp login docs --manual`，自行打开授权地址。授权后把浏览器地址栏里的完整跳转地址粘贴到隐藏输入框，按 Enter 提交。回调页面打不开时仍可粘贴。回环已完成时无需再输入。仅交互终端支持手动输入，按 Ctrl+C 可取消。登录结果以终端最终提示为准。
+在远程终端上执行 `pika mcp login docs --manual`，自行打开授权地址。授权后把浏览器地址栏里的完整跳转地址粘贴到隐藏输入框，按 Enter 提交。回调页面打不开时仍可粘贴。回环已完成时无需再输入。仅交互终端支持手动输入，按 Ctrl+C 可取消。登录结果以终端最终提示为准。
 
-`mind mcp logout docs` 清除该服务在当前内核主目录中的 OAuth 凭据。重复执行会提示没有本地凭据。该命令保留配置、显式请求头和提供方授权。需要撤销远端授权时，请到提供方账户设置中操作。
+`pika mcp logout docs` 清除该服务在当前内核主目录中的 OAuth 凭据。重复执行会提示没有本地凭据。该命令保留配置、显式请求头和提供方授权。需要撤销远端授权时，请到提供方账户设置中操作。
 `mcp list` 和 `mcp get` 读取配置，实际认证状态见运行一轮后的 `/mcp`。
 
 ### 添加 stdio 服务
@@ -377,14 +377,14 @@ mind mcp login docs
 stdio 子进程命令必须放在 `--` 之后：
 
 ```powershell
-mind mcp add playwright -- npx -y @playwright/mcp@latest
-mind mcp add local-tools --env "TOKEN=value" --cwd "D:\tools" -- python server.py
+pika mcp add playwright -- npx -y @playwright/mcp@latest
+pika mcp add local-tools --env "TOKEN=value" --cwd "D:\tools" -- python server.py
 ```
 
 `--` 会结束客户端自身的选项解析，后面的参数全部原样传给子进程。因此子进程自己的 `--model`、`--image` 等参数不会被客户端消费：
 
 ```powershell
-mind mcp add demo -- server --model child-model
+pika mcp add demo -- server --model child-model
 ```
 
 远端 URL 与 stdio 命令不能同时使用。`--env` 和 `--cwd` 只用于 stdio 服务；HTTP header 和 bearer token 选项只用于远端服务。
@@ -406,28 +406,28 @@ stdio 服务必须使用非交互启动命令，例如 `npx -y @playwright/mcp`�
 
 ```powershell
 # 只读诊断；JSON 形式适合脚本消费
-mind doctor
-mind doctor --json
+pika doctor
+pika doctor --json
 
 # 更新工具服务运行组件
-mind upgrade helix
+pika upgrade helix
 
 # 通过 stdio 向 MCP host 暴露服务
-mind mcp-server
+pika mcp-server
 
 # 生成补全脚本
-mind completion powershell
-mind completion bash
-mind completion zsh
-mind completion fish
-mind completion elvish
+pika completion powershell
+pika completion bash
+pika completion zsh
+pika completion fish
+pika completion elvish
 
 # 查看根命令或多级子命令帮助
-mind help
-mind help mcp add
+pika help
+pika help mcp add
 ```
 
-`mind mcp-server` 的 host 配置和生命周期见 [MCP Server](mcp-server.md)。
+`pika mcp-server` 的 host 配置和生命周期见 [MCP Server](mcp-server.md)。
 
 ## 组合规则速查
 
@@ -437,4 +437,4 @@ mind help mcp add
 - 不传 `--helix` 时不连接本地工具服务；传入但省略 profile 时使用 `app`。
 - `exec` 的显式 prompt 可以和非交互 stdin 同时使用。
 - `mcp add ... -- <COMMAND>` 中 `--` 之后的参数只属于 stdio 子进程。
-- 遇到组合疑问时，以 `mind --help` 和 `mind <command> --help` 的当前输出为准。
+- 遇到组合疑问时，以 `pika --help` 和 `pika <command> --help` 的当前输出为准。

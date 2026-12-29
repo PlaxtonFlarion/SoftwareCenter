@@ -1,4 +1,4 @@
-# mind
+# Pika · 浮点宇宙
 
 <img src="https://docs.appserverx.com/app-icon.png" alt="客户端图标" width="128" height="128">
 
@@ -25,7 +25,7 @@
 
 ## 🏆 项目简介
 
-在项目目录运行 `mind`，从一个问题开始，比如“这条测试为什么失败了？”你的 AI 搭档可以阅读相关代码、复现问题，再按你的要求修改代码并运行测试。你可以随时查看改动、接着追问，也可以通过脚本或支持 MCP 的应用调用它。
+在项目目录运行 `pika`，从一个问题开始，比如“这条测试为什么失败了？”你的 AI 搭档可以阅读相关代码、复现问题，再按你的要求修改代码并运行测试。你可以随时查看改动、接着追问，也可以通过脚本或支持 MCP 的应用调用它。
 
 - **可组合**：按当前会话组合 native tools、外部 MCP 和可选本地工具服务
 - **可观测**：统一投影模型等待、工具调用、审批、重试和终态
@@ -41,11 +41,11 @@
 
 本地执行只需安装匹配的内核和 SDK，并配置[模型服务](#本地执行)。无需配置远端运行时凭据。
 
-可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @craftline/mind`。安装后确认命令可用：
+可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @popkit/pika`。安装后确认命令可用：
 
 ```shell
-mind --version
-mind --help
+pika --version
+pika --help
 ```
 
 源码调试使用 Python 3.11，并从仓库根目录运行：
@@ -57,13 +57,13 @@ python main.py --help
 
 ### 最小上手
 
-1. 运行 `mind doctor` 检查本地环境，再进入需要处理的项目目录。
-2. 运行 `mind`，输入 `/preferences`，配置可用的模型 Provider（模型服务提供方）、模型名称、密钥和服务地址。
+1. 运行 `pika doctor` 检查本地环境，再进入需要处理的项目目录。
+2. 运行 `pika`，输入 `/preferences`，配置可用的模型 Provider（模型服务提供方）、模型名称、密钥和服务地址。
 3. 在对话中输入“概述当前项目的目录结构和主要入口”，先确认代理看到的是正确的项目。
 4. 根据回答继续补充修改目标；需要单独执行一条任务时，可在系统终端运行下面的命令。
 
 ```shell
-mind exec "概述当前项目的目录结构和主要入口"
+pika exec "概述当前项目的目录结构和主要入口"
 ```
 
 本地运行不等于离线运行：模型和会话服务仍需要可用的网络连接。原生代码工具无需本地工具服务；设备、接口或媒体能力按需接入，见下文[工具来源](#tool-sources)。
@@ -71,11 +71,11 @@ mind exec "概述当前项目的目录结构和主要入口"
 <a id="model-config"></a>
 ## ⭐️ 模型配置
 
-用户配置默认位于 `~/.mind/config.toml`。`MIND_HOME` 可以覆盖配置根；运行状态默认仍写入
-同一目录，也可以通过 `MIND_STATE_HOME` 单独指定 history、sessions、reports 和
+用户配置默认位于 `~/.pika/config.toml`。`PIKA_HOME` 可以覆盖配置根；运行状态默认仍写入
+同一目录，也可以通过 `PIKA_STATE_HOME` 单独指定 history、sessions、reports 和
 本地 SQLite 的可写根目录。显式状态根不可用时启动会直接失败，不会静默回退。
 
-客户端不捆绑本地工具服务。首次使用时确认下载，或运行 `mind upgrade helix` 主动安装或升级。
+客户端不捆绑本地工具服务。首次使用时确认下载，或运行 `pika upgrade helix` 主动安装或升级。
 可选组件共用状态根下的 `runtimes/`，工具服务和桌面操作组件分别放在 `tool-service/` 和
 `cua/`，不会写入应用安装目录。
 
@@ -102,7 +102,7 @@ base_url = "http://127.0.0.1:11434/v1"
 ```
 
 还支持 `responses` 和 `messages`。配置外部地址后，输入将直接发给指定模型服务。
-用 `mind doctor` 检查当前加载的配置路径及缺失字段。切换 `model_provider` 时，确保对应的
+用 `pika doctor` 检查当前加载的配置路径及缺失字段。切换 `model_provider` 时，确保对应的
 `[model_providers.<名称>]` 包含 `model` 和 `base_url`。需要鉴权的服务在同一段填写 `api_key`。
 可选的 `model_context_window` 和 `model_auto_compact_token_limit` 分别指定模型窗口和自动压缩阈值。
 请按模型服务实际支持的容量填写，内核还会为输出预留空间。
@@ -135,14 +135,14 @@ CLI / TUI / stdio MCP / Subscription
 
 | 场景 | 命令 | 说明 |
 |------|------|------|
-| 持续交互 | `mind` | 进入 TUI，在同一会话内连续处理任务 |
-| 单次执行 | `mind exec "..."` | 非交互执行一次任务，也可使用 `mind e` |
-| 恢复会话 | `mind resume` | 通过选择器或会话 ID 恢复历史会话 |
-| 会话归档 | `mind archive` / `mind unarchive` | 归档或恢复已有会话 |
-| 环境诊断 | `mind doctor` | 只读检查配置、MCP 和本地运行组件 |
-| MCP 管理 | `mind mcp` | 管理外部 MCP 服务注册 |
-| MCP 服务 | `mind mcp-server` | 通过 stdio 对外暴露 `agent_execute` |
-| 本地工具服务升级 | `mind upgrade helix` | 下载或更新工具服务运行组件 |
+| 持续交互 | `pika` | 进入 TUI，在同一会话内连续处理任务 |
+| 单次执行 | `pika exec "..."` | 非交互执行一次任务，也可使用 `pika e` |
+| 恢复会话 | `pika resume` | 通过选择器或会话 ID 恢复历史会话 |
+| 会话归档 | `pika archive` / `pika unarchive` | 归档或恢复已有会话 |
+| 环境诊断 | `pika doctor` | 只读检查配置、MCP 和本地运行组件 |
+| MCP 管理 | `pika mcp` | 管理外部 MCP 服务注册 |
+| MCP 服务 | `pika mcp-server` | 通过 stdio 对外暴露 `agent_execute` |
+| 本地工具服务升级 | `pika upgrade helix` | 下载或更新工具服务运行组件 |
 
 完整参数、stdin、图片、模型覆盖、补全和多级帮助见[命令行使用参考](docs/cli-usage.md)。
 
@@ -156,7 +156,7 @@ CLI / TUI / stdio MCP / Subscription
 <a id="external-mcp"></a>
 ## ⭐️ 外接 MCP
 
-外部 MCP 可以通过 `mind mcp add` 管理，也可以写入 `~/.mind/config.toml`：
+外部 MCP 可以通过 `pika mcp add` 管理，也可以写入 `~/.pika/config.toml`：
 
 ```toml
 [mcp_servers.playwright]
@@ -174,27 +174,27 @@ disabled_tools = ["browser_take_screenshot"]
 查看实时参数使用：
 
 ```shell
-mind help mcp add
-mind mcp list
+pika help mcp add
+pika mcp list
 ```
 
 `responses`、`chat_completions` 和 `messages` 均可调用直接可见的外接 MCP 工具。内核负责模型协议转换，配置和审批仍使用原始服务名与工具名。
 
-远端登录使用 `mind mcp login <name>`。在无浏览器的终端加 `--manual`，按提示隐藏粘贴回调地址。`mind mcp logout <name>` 清除内核保存的本地凭据。
+远端登录使用 `pika mcp login <name>`。在无浏览器的终端加 `--manual`，按提示隐藏粘贴回调地址。`pika mcp logout <name>` 清除内核保存的本地凭据。
 参阅 [CLI OAuth 登录](docs/cli-usage.md#oauth-浏览器登录) 和 [OAuth 验收指南](docs/mcp-oauth-acceptance.md)。
 
 需要把客户端自身提供给 Codex 等 MCP host 时使用：
 
 ```shell
-codex mcp add local-agent -- mind mcp-server
+codex mcp add local-agent -- pika mcp-server
 ```
 
-不要在客户端自己的 `[mcp_servers]` 中注册 `mind mcp-server`，否则会递归启动自身。完整说明见 [MCP Server](docs/mcp-server.md)。
+不要在客户端自己的 `[mcp_servers]` 中注册 `pika mcp-server`，否则会递归启动自身。完整说明见 [MCP Server](docs/mcp-server.md)。
 
 <a id="interactive-mode"></a>
 ## ⭐️ 交互模式
 
-启动 `mind` 进入交互模式。常用入口包括 `/new`、`/resume`、`/review`、`/permissions`、`/preferences`、`/tools`、`/mcp`、`/helix-link` 和 `/quit`；完整 slash 命令及运行中行为见[交互模式文档](docs/interactive-mode.md)。
+启动 `pika` 进入交互模式。常用入口包括 `/new`、`/resume`、`/review`、`/permissions`、`/preferences`、`/tools`、`/mcp`、`/helix-link` 和 `/quit`；完整 slash 命令及运行中行为见[交互模式文档](docs/interactive-mode.md)。
 
 <a id="architecture"></a>
 ## ⭐️ 项目架构

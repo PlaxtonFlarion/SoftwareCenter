@@ -15,7 +15,7 @@ description: 持续对话、单次执行、远端订阅，或接入 MCP host：�
 ## 持续对话
 
 ```bash
-mind
+pika
 ```
 
 适合探索项目、反复修改和持续调试。可以管理会话、调整模型、审批工具动作，详细操作见[交互模式](/generated/interactive-mode/)。
@@ -23,7 +23,7 @@ mind
 ## 执行一条任务
 
 ```bash
-mind exec "检查当前项目，并说明建议先运行哪些验证"
+pika exec "检查当前项目，并说明建议先运行哪些验证"
 ```
 
 适合目标明确的任务和脚本调用。图片、标准输入、模型选项与结果处理见[命令行参考](/generated/cli-usage/)。
@@ -33,7 +33,7 @@ mind exec "检查当前项目，并说明建议先运行哪些验证"
 ## 订阅远端任务
 
 ```bash
-mind agent listen
+pika agent listen
 ```
 
 适合持续接收远端下发的任务。消息先进入当前进程的临时收件箱，默认不会自动执行；在 `/mailbox` 中选择 Run，或显式开启本会话的 Auto-run。连接、恢复与退出行为见[订阅模式](/generated/agent-mode/)。
@@ -41,7 +41,7 @@ mind agent listen
 ## 接入 MCP host
 
 ```bash
-mind mcp-server
+pika mcp-server
 ```
 
 将客户端作为 stdio MCP server 提供给支持 MCP 的 host（发起调用的应用）。由 host 启动服务，再调用 `agent_execute` 提交任务；直接运行命令会等待协议输入。配置、工具协议和生命周期见 [MCP Server](/generated/mcp-server/)。

@@ -1,6 +1,6 @@
 # 设备与 UI 实战
 
-本页介绍通过本地工具服务操作设备上的应用与界面，主要示例面向 Android。开始前连接可用设备、确认目标应用已安装，再运行 `mind --helix`。先用 `/tools` 核对当前服务提供的设备能力；本机 Windows/macOS 窗口操作见[原生桌面 Sidecar](desktop-sidecar.md)。
+本页介绍通过本地工具服务操作设备上的应用与界面，主要示例面向 Android。开始前连接可用设备、确认目标应用已安装，再运行 `pika --helix`。先用 `/tools` 核对当前服务提供的设备能力；本机 Windows/macOS 窗口操作见[原生桌面 Sidecar](desktop-sidecar.md)。
 
 ## 先判断是不是设备与 UI 问题
 
