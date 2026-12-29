@@ -16,24 +16,32 @@
 
 ## 安装执行内核
 
-客户端支持协议版本 1。内核和 Python SDK 的版本由 Eidos 交付包的 `manifest.json` 决定，
-清单中的完整 Git 提交号用于追溯来源。升级同协议的交付包无需修改客户端代码。
-先激活仓库虚拟环境并安装 `requirements.txt`。从可信构建取得最新的解压宿主包和独立核对的清单摘要。
+激活客户端虚拟环境并安装 `requirements.txt`。将可信的 Eidos 宿主交付包解压到客户端仓库旁的
+`Eidos/dist/`，确保 `../Eidos/dist/manifest.json` 直接可读。仅拉取源码或编译单个服务程序无法生成完整交付包。
+在客户端仓库根目录运行以下命令即可安装内核并打包。
 
 ```shell
-python build.py kernel /path/to/dist --sha256 <manifest-sha256>
-python -m pytest tests/integration/test_native_kernel.py -q
 python build.py
 ```
 
-`python build.py kernel` 校验清单摘要、协议、版本和提交号格式，核对平台文件、wheel、LICENSE 和 NOTICE 的大小和摘要，再离线安装 SDK。
+构建以同级目录中的交付包为准，不联网下载或比较远端版本。首次构建、清单变化或本机安装校验失败时，
+脚本自动安装当前平台的内核和配套 Python SDK。即使版本号相同，更新清单也会触发安装。
+清单未变且校验通过时跳过安装。未找到清单时可离线复用校验通过的本机安装。清单存在但无效、缺文件或摘要不符时停止构建。
+
+自动安装信任本机同级目录，请确保只有可信用户可写。脚本检查协议版本 1、版本和提交号格式，
+并按清单核对当前平台程序、wheel、LICENSE 和 NOTICE 的大小及 SHA-256。完整 Git 提交号用于追溯来源。
+如需独立校验清单来源，将交付包放在自动发现目录以外，使用从可信构建记录取得的摘要手动安装。
+
+```shell
+python build.py kernel /path/to/dist --sha256 <manifest-sha256>
+python build.py
+```
+
 原生程序、声明文件和清单保存在 `schematic/kernel/macos/` 或 `schematic/kernel/windows/`，
 `schematic/supports/` 只放第三方工具。不要向客户端仓库提交这些产物。
-
-日常打包只运行 `python build.py`，它复用本机已安装的内核，不会联网拉取新版本。
-更新内核时，即使版本号相同，也要用新包和对应摘要重新执行安装命令。切换目标平台或虚拟环境后同样要重新安装。
 编译前会核对协议、文件摘要和 SDK 版本，并检查 pip 写入的 `direct_url.json` 中的 wheel 摘要是否与清单一致。
 对话和沙箱启动时都会检查内核与 SDK 的版本是否一致。
+
 开发时也可以在同一份源码树中构建 `npm run build:server`，在客户端虚拟环境执行
 `python -m pip install /path/to/Eidos/sdk/python`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
 开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
