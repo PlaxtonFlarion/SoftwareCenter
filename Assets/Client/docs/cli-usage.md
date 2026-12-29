@@ -80,6 +80,8 @@ subagents = false
 
 `js_repl` 和 `computer` 默认开启，可显式设为 `false` 关闭；`subagents` 默认关闭。
 
+JavaScript 单元报错或超时时，工具会向模型返回错误码和有长度限制的首行说明。进程退出或协议异常时只返回错误码，避免传出宿主诊断信息。
+
 `computer` 注册原生桌面观察与输入工具。源码和安装版均在首次获准调用时按平台获取运行库；普通使用无需自行编译。只有开发或验证原生组件时才需要对应 SDK，详见[原生桌面 Sidecar](desktop-sidecar.md#在客户端中启用)。
 
 关闭 `js_repl` 会同时移除 `js_repl` 和 `js_repl_reset`；关闭 `subagents`
