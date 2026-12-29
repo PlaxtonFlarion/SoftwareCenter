@@ -80,7 +80,7 @@ npm 只同步客户端目录。可选运行库使用 `artifacts/runtimes/<组件
 
 推送运行库相关改动到 `main` 时，GitHub Actions 的 **Runtime Packages** 会在 Windows x64 和
 macOS ARM64 上自动准备工具、测试、构建并校验四个归档。普通构建不读取发布凭据，不上传运行包，
-仅缓存依赖。新工作区可用 `python -m backend.dependencies` 单独准备本机工具，已有目录会保留。
+仅缓存依赖。新工作区可用 `python -m sidecars.helix.dependencies` 单独准备本机工具，已有目录会保留。
 
 正式发布时，在 **Run workflow** 选择 `main` 并勾选默认关闭的 `publish`。
 两个原生任务分别向 R2 暂存不可变归档、读回核对，只通过任务输出传递摘要和修订信息。
@@ -91,13 +91,16 @@ macOS ARM64 上自动准备工具、测试、构建并校验四个归档。普�
 | 命令 | 行为 |
 | --- | --- |
 | `python build.py` | 仅构建客户端 |
-| `python build.py helix` | 构建工具服务，版本来自 `backend/utilities/const.py` |
+| `python build.py helix` | 构建工具服务，版本来自 `sidecars/helix/utilities/const.py` |
 | `python build.py cua` | 构建桌面运行库，双端默认版本均为 0.1.0 |
 | `python build.py runtimes` | 构建当前平台的两个运行库 |
 | `python build.py runtimes --upload` | 构建新版本并自动发布 |
 | `python build.py runtimes --upload-only` | 校验已有版本并发布，不重新编译 |
 
-两个上传选项也适用于单组件。版本目录已存在时停止构建，重试上传使用 `--upload-only`。
+不带上传参数时，三个构建命令都允许重复构建同一版本。每个组件先在临时目录完成编译、归档和解压验证，
+通过后再替换本机对应版本的产物。构建或验收失败时保留原包。需要保留旧归档用于回滚时，请先另存 ZIP 和 `artifact.json`。
+
+两个上传选项也适用于单组件。`--upload` 只构建新的本地版本目录。重试发布已有归档使用 `--upload-only`。
 该模式可加 `--station darwin` 或 `--station win32`，配合 `--helix-version` 和 `--cua-version`
 选取指定版本。仅转移打包结果时，保留版本目录内的 ZIP 和 artifact.json 即可。
 Windows x64 使用 .NET 10，macOS ARM64 使用 Xcode。工具服务需要 Nuitka 和对应平台依赖。
@@ -110,8 +113,11 @@ macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
 环境仅允许 `main` 分支，权限限定到 AppServer 签名使用的私有桶。
 仅发布步骤注入这些 Secrets，不在本机保存凭据副本。
 
-发布先校验整批本地归档，然后写入 `runtimes/<组件>/<win-x64|macos-arm64>/<版本>/<完整 SHA-256>.zip`。
-逐个读回验证字节数和摘要，全部通过后以 ETag 条件写入各平台的 `stable.json`。每份清单独立生效。
+正式发布按组件、平台和版本绑定唯一的 ZIP 摘要。本地命令和 GitHub Actions 共用此约束。
+归档写入 `runtimes/<组件>/<win-x64|macos-arm64>/<版本>/<完整 SHA-256>.zip` 后读回校验。
+在切换稳定清单前，以仅允许首次创建的条件写入同目录的 `version.json`，整批版本核对成功后才按 ETag 更新各平台的 `stable.json`。
+同一版本允许重发原始归档。重新编译得到不同摘要时需使用新版本。没有版本记录的历史目录也会核对已有归档，
+发布凭据需要具备列出该前缀对象的权限。每份稳定清单独立生效。
 清单冲突时检查并发发布结果，避免覆盖新版本。回滚时用 `--upload-only` 重新选定已验证的历史版本。
 首次部署新查询服务前须先备齐所需平台的包和清单，之后更新运行库无需重新部署服务端。
 

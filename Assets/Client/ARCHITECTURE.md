@@ -24,7 +24,7 @@ CLI、TUI 和 stdio MCP 的正式入口只装配 Eidos。进程组合根提供�
   `protocol/client/` 为准；
 - 编码代理的工作方式、代码质量和验证流程以 `AGENTS.md` 为准；
 - 功能参数、操作说明和领域细节由对应代码、测试及 `docs/` 文档维护；
-- `backend/` 是独立打包服务，不属于客户端运行时。
+- `sidecars/helix/` 是独立打包、按需安装的工具服务。
 
 **阅读路线**：定位代码职责时，先看[系统边界](#系统边界)与[依赖方向](#依赖方向)；处理并发、恢复或清理时，再看[组合与生命周期](#组合与生命周期)及对应专题。
 
@@ -59,11 +59,11 @@ main.py
 | `protocol/`       | 宿主共享数据、可选服务和订阅协议             | 本地运行生命周期、UI 和配置策略   |
 | `frontends/`      | CLI、TUI、stdio MCP、Subscription 和终端适配 | Run/Effect 权威状态、具体能力组装 |
 | `infrastructure/` | 配置、平台、持久化、服务、工作区和外部实现   | 前端状态、线上 Turn 权威状态      |
-| `sidecars/`       | 随客户端发布的隔离子进程入口和固化资产       | 运行编排、审批决定、线上协议语义  |
+| `sidecars/`       | 隔离子进程的源码与资源，按组件独立构建或随包分发 | 运行编排、审批决定、线上协议语义  |
 | `observability/`  | 结构化日志、报告和异常观测                   | 业务状态机、用户交互策略          |
 | `metadata/`       | 产品名称、版本、编码和展示元数据             | 配置读取、运行状态                |
 | `npm/`            | npm launcher、平台包和发布流程               | Python 运行时、本地执行状态       |
-| `backend/`        | 独立打包服务                                 | 对客户端包的反向依赖              |
+| `sidecars/helix/` | 独立工具服务、Web 资源及原生工具             | 对客户端包的反向依赖              |
 
 显示名和中文名由 `metadata.const` 提供。运行路径、命令、协议注册名、发布主体和安装身份
 分别保持稳定，不能从展示文本推导。构建工具和官网只向各自的产物投影所需字段。
@@ -131,9 +131,9 @@ stores / capabilities / adapters / infrastructure / frontends
 4. `agent.composition` 只组装 agent 内部对象，不导入 infrastructure。
 5. `infrastructure` 可以实现 agent ports 或消费 application 契约，但不反向控制运行生命周期。
 6. `frontends` 只调用 application、ports、protocol 或显式注入的 infrastructure adapter。
-7. 顶层 `protocol` 不依赖 agent、frontends、infrastructure、server 或 backend。
-8. `backend` 只依赖自身、标准库和第三方库；客户端代码不导入 backend。
-9. `sidecars` 不导入 Python 业务包；只有 `infrastructure.sidecars` 可以驱动其私有 IPC。
+7. 顶层 `protocol` 不依赖 agent、frontends、infrastructure、server 或 sidecars。
+8. `sidecars/helix` 只依赖自身、标准库和第三方库。客户端通过独立进程和 MCP 使用工具服务，禁止直接导入其实现。
+9. `sidecars` 不导入 Python 业务包。只有 `infrastructure.sidecars` 可以驱动桌面组件和 JS REPL 的私有 IPC。
 
 `tests/test_package_architecture.py` 与 `tests/architecture/` 中的专题审计持续检查这些边界；根文件
 保持稳定入口，专题审计共享单一源码清单与 AST 缓存。

@@ -366,7 +366,7 @@ stdio 服务必须使用非交互启动命令，例如 `npx -y @playwright/mcp`�
 
 ## 其他命令
 
-`doctor` 会检查全部内置命令行工具；在 macOS 上还会报告缺失执行位或仍携带
+`doctor` 会列出已停用或被忽略的配置项，并检查全部内置命令行工具。在 macOS 上还会报告缺失执行位或仍携带
 `com.apple.quarantine` 的工具，但不会实际启动这些程序。
 
 ```powershell
