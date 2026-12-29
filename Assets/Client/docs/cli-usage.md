@@ -81,8 +81,21 @@ subagents = false
 ```
 
 `js_repl` 和 `computer` 默认开启，可独立设为 `false` 关闭。`subagents` 默认关闭。
-配置键保留为 `features.js_repl`。工具列表与执行记录显示 `cua_repl.js` 和
-`cua_repl.js_reset`，模型接口使用 `cua_repl_js` 和 `cua_repl_js_reset`。
+配置键保留为 `features.js_repl`。工具列表显示 `cua_repl.js` 和 `cua_repl.js_reset`，
+模型接口使用 `cua_repl_js` 和 `cua_repl_js_reset`。
+
+脚本调用可以用可选的 `title` 简述本次操作。TUI 在运行时预览代码，结束后在原位置显示结果，
+没有输出时只显示状态。省略标题或传入空白标题时，界面使用 `cua_repl.js`。
+完整记录保留代码与输出，回放沿用同一标题。以下是带标题的调用及其完成效果。
+
+```json
+{"title": "汇总三项费用", "code": "console.log(12 + 18 + 24);"}
+```
+
+```text
+• 汇总三项费用 · 已完成
+  └ 54
+```
 
 本地 JS 执行使用 Sky 随包的 Node。宿主从应用根目录查找可信的 `zyra`（Windows 为
 `zyra.exe`）。若设置了 `ZYRA_BIN`，宿主只使用该绝对路径，不搜索系统 PATH。
