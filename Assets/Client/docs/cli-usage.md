@@ -69,7 +69,9 @@ mind exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort=
 
 `-c` 只覆盖本次进程。包含数组、字符串或特殊字符的值应按当前 shell 的规则加引号。
 
-本地 JavaScript REPL、桌面观察和子 Agent 能力由 `config.toml` 的启动期开关控制：
+## 本地工具
+
+在 `config.toml` 中配置本地 JavaScript REPL、桌面观察和子 Agent 的启动期开关。
 
 ```toml
 [features]
@@ -78,13 +80,29 @@ computer = true
 subagents = false
 ```
 
-`js_repl` 和 `computer` 默认开启，可显式设为 `false` 关闭；`subagents` 默认关闭。
+`js_repl` 和 `computer` 默认开启，可独立设为 `false` 关闭。`subagents` 默认关闭。
+配置键保留为 `features.js_repl`。工具列表与执行记录显示 `cua_repl.js` 和
+`cua_repl.js_reset`，模型接口使用 `cua_repl_js` 和 `cua_repl_js_reset`。
+
+本地 JS 执行使用 Sky 随包的 Node。宿主从应用根目录查找可信的 `zyra`（Windows 为
+`zyra.exe`）。若设置了 `ZYRA_BIN`，宿主只使用该绝对路径，不搜索系统 PATH。
+安装器缺失、为空、不可执行或指向符号链接时，客户端隐藏 JS 执行、重置及嵌套工具，独立的
+`computer` 开关仍然有效。配置好安装器后重启客户端即可重新检测。
+
+启动时不下载 Sky。首次执行会让 Zyra 先核验 Sky，必要时再尝试安装。
+使用包含可信 Sky 发行源的 Zyra 构建。首次执行前也可运行 `zyra ensure sky --client mind`，通过
+`zyra verify sky --client mind` 进行离线核验。自定义安装根目录时，执行这些命令及启动
+客户端需使用同一个 `ZYRA_INSTALL_ROOT`。仅开启 JS 不会获得桌面权限。
+
+在 JS 中用 `nodeRepl.write(JSON.stringify(nodeRepl.capabilities))` 查看可用接口。
+`dynamicImport`、`hostTool`、`emitImage` 分别对应动态导入、调用宿主工具和输出图片。
+这些只读标记只说明接口是否存在。调用 `host.tool` 仍须通过本轮工具目录和审批检查。
 
 JavaScript 单元报错或超时时，工具会向模型返回错误码和有长度限制的首行说明。进程退出或协议异常时只返回错误码，避免传出宿主诊断信息。
 
 `computer` 注册原生桌面观察与输入工具。源码和安装版均在首次获准调用时按平台获取运行库；普通使用无需自行编译。只有开发或验证原生组件时才需要对应 SDK，详见[原生桌面 Sidecar](desktop-sidecar.md#在客户端中启用)。
 
-关闭 `js_repl` 会同时移除 `js_repl` 和 `js_repl_reset`；关闭 `subagents`
+关闭 `js_repl` 会同时移除执行和重置工具。关闭 `subagents`
 会禁止内核创建子线程。协作工具由内核注册，`[agents]` 的 `max_concurrent_threads_per_session`
 和 `max_depth` 分别限制并发及深度。Eidos 管理分支上下文。旧配置中的
 `default_fork_turns` 和 `max_fork_context_chars` 会触发停用提示，可直接删除。

@@ -549,9 +549,16 @@ Windows 受限令牌仅支持缓冲输出，交互式 PTY 请求在执行前拒�
 
 ## JavaScript Sidecar
 
-JavaScript REPL 是本地执行能力，稳定工具名为 `js_repl` 和 `js_repl_reset`。Application 负责
-参数、授权和结果投影；Harness 负责会话生命周期；`infrastructure.sidecars.javascript` 负责
-进程、私有 IPC 和固化资产；`sidecars/js_repl` 只保存随产品发布的运行时文件。
+本地 JavaScript 工具在界面显示为 `cua_repl.js` 和 `cua_repl.js_reset`。模型接口只注册
+`cua_repl_js` 和 `cua_repl_js_reset`，工具路由、审批和持久化使用相同的扁平标识。
+启动配置沿用独立开关 `features.js_repl`。构建工具目录时，注册表仅在开关启用且执行端口
+报告本地启动条件满足时加入这两个工具和嵌套依赖。Provider 只检查自身状态和宿主指定的
+Zyra 可执行文件，不启动进程或下载运行时。首次执行时重新检查安装器，再由 Zyra 核验或安装 Sky。
+Application 负责参数、授权和结果投影，Harness 负责会话生命周期。
+`infrastructure.sidecars.javascript` 负责 Sky Node worker 进程和私有 IPC。
+Zyra 在客户端独立安装目录中管理 Sky 运行时。宿主负责工具授权和会话管理。
+脚本通过 `nodeRepl.write` 输出文本，`nodeRepl.capabilities` 是只读的接口清单。
+`dynamicImport`、`hostTool` 和 `emitImage` 只描述能力入口，不能替代本轮授权。
 
 工具来源由注册表或实际连接确定。业务服务不能声明自己是本地工具或外部 MCP，也不能占用
 外部 MCP 的 `mcp__` 名称空间。桌面与脚本入口只接受本地注册表提供的工具。
@@ -570,8 +577,9 @@ Sidecar 必须满足：
 - Cell 超时只累计没有宿主委托任务的执行时间；工具与审批等待使用各自生命周期，取消会回收
   未完成委托与无人等待的审批，不能留下孤立交互卡；
 - Sidecar 私有状态不得进入线上协议、Transcript 元数据或前端状态；
-- 固化的 kernel 与 vendor 资产不得重写，构建和测试以固定散列验证完整性；
-- wheel、源码分发和独立可执行包均包含完整资产，路径不依赖当前工作目录。
+- 每次启动进程前用可信 Zyra 核验 Sky，首次执行未通过离线核验时尝试按发行策略安装；
+- 仅运行核验回执指定的 Node 和匹配清单的通用 worker，拒绝无效协议、路径和摘要。
+  不依赖系统 Node、项目内脚本或调用方当前目录，通用 worker 不承载桌面授权。
 
 ## 原生桌面 Sidecar
 
@@ -594,7 +602,7 @@ Application 的单一 `computer` 工具负责严格参数、授权与结果投�
 桌面审批复用本地审批队列与事实存储，绑定会话、轮次、调用和参数；本地 `computer` 类别
 不扩展线上审批协议。文件系统写权限不构成桌面授权，显式完整权限预设沿用现有授权语义。
 JS 通过现有 `host.tool` 重新进入工具可见性、schema、审批和 Effect 链；图像与观察元数据
-共同经过既有结果投影，固化 kernel 不变。桌面 reset 与 JS reset 各自清理自己的会话；
+共同经过既有结果投影。桌面 reset 与 JS reset 各自清理自己的会话；
 根会话结束和宿主退出由现有 owner 清理两者，adapter 不自行注册工具。
 
 同一实例的请求串行交换。握手验证版本、平台、能力与坐标单位；响应在返回端口前完成
