@@ -70,9 +70,12 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 
 ## 更换产品显示名
 
-在 `metadata/const.py` 修改 `APP_DESC` 和 `APP_CN`，保留字符串字面量，同步更新仓库 `README.md` 的首行标题。版本和年份分别由
-`APP_VERSION` 和 `APP_YEAR` 提供。使用可作为应用文件名的纯文本。官网从源码生成展示数据，
-配置页和终端读取相同常量。订阅返回的网页品牌参数由服务端管理。
+在 `metadata/const.py` 修改英文名 `APP_DESC` 和中文名 `APP_CN`，保留字符串字面量。英文名须可用作应用文件名。
+版本和年份分别由 `APP_VERSION` 和 `APP_YEAR` 提供。配置页、终端和官网读取同一份元数据。
+订阅返回的网页品牌参数由服务端管理。
+
+在仓库根目录执行 `npm --prefix npm run sync:product` 就能同步 README 标题和 npm 清单，无需编译客户端。
+`python build.py` 已包含这一步。执行 `npm --prefix npm run check` 可只读检查同步结果。
 
 1. 如需换图，替换 `WINDOWS_ICON`、`MACOS_ICON` 指向的资源、安装背景及配置页
    `assets/static` 下的图标。官网标签页使用配置页的 SVG 图标，README 使用 `MACOS_ICON`
@@ -85,6 +88,11 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 仅更新显示名时保留 `pika`、`@popkit/pika`、`PIKA_HOME`、`PIKA_STATE_HOME`、原配置和凭据路径，
 以及协议注册名、发布主体、安装目录、安装器 AppId、macOS Bundle ID 和发布地址。
 许可证中的历史署名独立维护。上述标识若需迁移，应单独验证升级和跨版本兼容性。
+
+如需同时迁移技术标识，在 `metadata/const.py` 单独修改 `APP_NAME`（命令）或 `NPM_SCOPE`（含 `@` 的组织名）。
+先保留原有 npm 清单，执行上述同步命令。脚本以原主包名和命令为依据，更新文档中的命令示例、环境变量、
+配置目录、npm 安装及发布示例，并重建主包和两个平台包的名称与精确依赖。核对 `git diff` 后，在
+`tests/fixtures/public_identifiers.py` 单独确认已发布的兼容性基准。同步不会移动用户目录或修改线上包。
 
 ### 可选运行库发布
 

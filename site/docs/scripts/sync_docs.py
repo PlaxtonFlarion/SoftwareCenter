@@ -228,6 +228,7 @@ def render_site_metadata(source_root: Path, site_root: Path) -> None:
     literals = read_product_literals(source_root)
     fields = {
         "APP_NAME": "command",
+        "NPM_SCOPE": "npmScope",
         "APP_DESC": "name",
         "APP_CN": "nameZh",
         "APP_YEAR": "year",

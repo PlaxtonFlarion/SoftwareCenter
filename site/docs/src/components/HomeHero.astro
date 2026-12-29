@@ -18,7 +18,7 @@ import product from '../generated/product.json';
     <section class="install-panel" aria-labelledby="install-title">
       <div class="install-heading"><span class="terminal-symbol" aria-hidden="true">›_</span><h2 id="install-title">从安装开始</h2><span class="install-platform">Windows · macOS</span></div>
       <p class="install-caption">打开终端，安装 CLI</p>
-      <Code code={`npm install -g @popkit/${product.command}`} lang="bash" frame="none" />
+      <Code code={`npm install -g ${product.npmScope}/${product.command}`} lang="bash" frame="none" />
       <ol class="install-steps">
         <li><span class="step-number" aria-hidden="true">01</span><div><strong>确认安装</strong><span>运行 <code>{product.command} --version</code> 检查版本</span></div></li>
         <li><span class="step-number" aria-hidden="true">02</span><div><strong>配置模型</strong><span>启动 <code>{product.command}</code>，输入 <a href="/getting-started/#配置模型"><code>/preferences</code></a></span></div></li>
