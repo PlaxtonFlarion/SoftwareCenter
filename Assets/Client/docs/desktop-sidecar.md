@@ -423,8 +423,8 @@ ad-hoc 包可以通过下载清单分发用于验证，仍不代表 Developer ID
 Zyra 安装目录为客户端安装根下的
 `runtimes/cua/darwin-arm64/<完整摘要>/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`。
 宿主复核设备架构、部署目标、文件权限和完整签名，保留系统隔离与 Gatekeeper 检查。
-运行 `python build.py cua --upload-only --station darwin --cua-version <版本>`
-可原样发布已验收的 ZIP，不重签名或重压缩。不同平台的签名清单分别生效。
+运行 `python build.py cua --export-only --cua-version <版本>`
+可用已验收的 ZIP 重新生成签名清单和手动上传目录，不重签应用或重压缩。不同平台的签名清单分别生效。
 
 首次系统授权可显式运行开发包入口 `--request-permissions`，按 macOS 提示打开
 “系统设置 → 隐私与安全性”中的辅助功能、屏幕与系统音频录制、输入监控。

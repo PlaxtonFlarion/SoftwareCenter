@@ -16,71 +16,43 @@
 
 ## 本地构建与发行入口
 
-激活虚拟环境并按 `requirements.txt` 安装依赖后，在客户端仓库根目录选择入口。
+在客户端仓库根目录激活虚拟环境，执行一次 `python -m pip install -r requirements.txt`。日常开发使用 `python main.py`。macOS ARM64 和 Windows x64 分别在本机打包。
 
-| 目的 | 命令 | 结果 |
-|---|---|---|
-| 源码运行 | `python main.py` | 使用已就绪的本机内核和 SDK |
-| 本机独立构建 | `python build.py` | 准备内核和 SDK，生成 `artifacts/client/`，无需下载服务、签名密钥或发布凭据 |
-| 发行预演 | `python build.py release --installer` | 核验当前平台 npm 包并生成系统安装包，不上传 |
-| 发布双端可选组件 | GitHub Actions → **Runtime Packages** → **Run workflow** | 选择 `main`，勾选 `publish`，发布 Windows 和 macOS 上的两个组件 |
-| 正式发布客户端 | 两个平台分别执行 `python build.py release --publish` | 各自发布平台包，第二端核验同版本的两个平台包后自动发布启动器 |
+| 命令 | 本机产物 |
+| --- | --- |
+| `python build.py` | 正式客户端、系统安装包、npm 平台包和主包，另生成内核、Sky、RG 的 R2 上传目录 |
+| `python build.py runtimes` | 工具服务和 CUA 的 R2 上传目录 |
 
-本地构建和发行预演共用 `artifacts/client/`，每次构建都会重建这个目录。正式发行需要单独准备下列依赖和发布凭据。
+两条命令都不上传 R2 或发布 npm，不需要 R2 密钥和 npm 发布令牌。打包会只读访问公开下载源，核对现有版本和签名。两组可以分别构建，首次分发客户端前须完成各平台的运行库上传。
 
 ## 统一客户端发布
 
-在原生 macOS ARM64、Windows x64 各自的客户端仓库根目录执行。两端使用相同的客户端提交和 `metadata/const.py` 中的 `APP_VERSION`。命令会同步 npm 工作区版本，不会自动递增版本或提交文件。
+在两个平台使用同一提交和 `metadata/const.py` 中相同的 `APP_VERSION`。同级目录保留 `../Eidos`、`../Sky`、`../Zyra`。准备 Git、Node.js 24.22 以上的 24.x、npm、Rust 工具链及本机编译工具。Windows 还需能运行 `ISCC.exe` 的 Inno Setup，macOS 使用系统磁盘工具，安装了 `create-dmg` 时会采用定制背景。
 
-1. 使用可信的同级工作副本 `../Eidos`、`../Sky`、`../Zyra`。准备 Python 3.12 虚拟环境、Node.js 24.22 以上的 24.x、npm、Rust 工具链和平台编译工具。内核从源码构建时请安装其仓库锁定的工具链。独立构建目录可避免并发重写依赖和产物。
-2. 激活虚拟环境，执行 `python -m pip install -r requirements.txt`。有完整的 `../Eidos/dist/manifest.json` 时优先核验并使用交付包。没有清单时，命令会编译当前平台的服务及辅助程序，调用上游 `host_bundle.py stage`，生成配套 Python wheel，再通过现有安装入口校验。清单不合格会中止。
-3. 默认在 Sky 中执行 `npm ci`、构建及宿主定向测试。已有可信平台产物时可将 `SKY_DIST` 设为包含 `manifest.json` 的绝对目录，跳过源码构建。两种方式都要经过协议和文件校验。
-4. 构建机使用已锁定的 ripgrep 15.2.0 官方压缩包。优先读取 `.cache/runtime-rg/`，缺失或失效时从官方 Release 下载。可设置绝对路径 `RG_ARCHIVE` 指定离线归档。两种方式均核对归档与二进制 SHA-256。版本、目标及摘要见 `tools/runtime_rg.py`。
-5. Zyra 分别制作内核、Sky 和 RG 的发行包，内嵌公钥、清单地址和最低序号。正式构建还会检查已发布的工具服务和桌面组件。客户端携带安装器、SDK 和许可声明，原生内核和其余组件按需安装。
+运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译，安装配套 SDK。Sky 按锁文件安装依赖并构建和测试。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。
 
-| 命令 | 行为 |
-| --- | --- |
-| `python build.py release` | 本机预演，构建客户端并核验 npm 压缩包，不上传 |
-| `python build.py release --installer` | 额外生成 DMG 或 Windows 安装程序，需安装 create-dmg 或将 ISCC.exe 加入 PATH |
-| `python build.py release --sky-only` | 只预演脚本运行库，加 `--publish` 后独立发布，无需构建客户端 |
-| `python build.py release --rg-only` | 只预演搜索工具，加 `--publish` 后独立发布 |
-| `python build.py release --preview-sidecars` | 将本机已构建的工具服务和桌面归档加入预演，禁止与发布选项组合 |
-| `python build.py release --publish` | 显式发布内核、Sky、RG 和当前平台 npm 包。双端同版本齐备后才发布启动器 |
-| `python build.py release --publish --launcher-only` | 两端已发布但启动器未发布时单独重试，无需重编平台程序 |
+构建脚本自动编译 Zyra，将下载地址、公钥、最低序号和发行基线编入安装器。安装器与客户端主程序同目录，随系统安装包和 npm 平台包一起分发。维护者不需要单独编译、上传或发布 Zyra。macOS 客户端使用本地临时签名，不包含 Developer ID 签名或公证。
 
 ### 打包产物
 
-每次发行使用独立目录 `artifacts/release/<客户端版本>/<平台-随机标识>/`。脚本运行库原始输入位于同级仓库的 `Sky/dist/cua_node/`。以下为本次目录中的相对路径。
-
-| 路径 | 内容 |
+| 目录 | 内容与操作 |
 | --- | --- |
-| `kernel/` | 本批次完整的原生内核组、配套 SDK wheel、许可和清单，仅供制包和校验 |
-| `rg/bin/`、`rg/licenses/` | 单个搜索程序和分开的上游许可资料 |
-| `public/<组件>/<平台>/<版本>/<完整摘要>.zip` | 下载归档。平台为 `win32-x64` 或 `darwin-arm64` |
-| `public/<组件>/<平台>/stable.signed.json` | 对应签名清单 |
-| `zyra.exe` 或 `zyra` | 供当前平台使用的可信安装器 |
-| `*.tgz` | 客户端平台包与 npm 启动器。单组件构建不生成 |
+| `artifacts/client/` | 本机客户端目录，每次构建重建 |
+| `artifacts/installers/` | Windows 安装程序或 macOS DMG |
+| `artifacts/release/<版本>/<本次构建>/npm/` | 已核验的两个 `.tgz`，按仓库内的 `npm/PUBLISHING.md` 手动发布 |
+| `artifacts/r2/<本次构建>/` | 终端打印的本批上传目录，内部路径直接对应桶内对象键 |
 
-系统安装包另存到 `artifacts/installers/`。原生组件的构建目录见[可选运行库发布](#可选运行库发布)。预演使用一次性密钥和回环地址，不读取生产凭据。在本次目录运行 `python -m http.server 48761 --bind 127.0.0.1 --directory public`，将 `ZYRA_INSTALL_ROOT` 指向全新临时目录，再用配套安装器验收。不要公开上传本次目录或分发预演客户端。
-
-**首次正式发布**前先确认发行许可、签名和公证，按下文配置专用公开下载桶。先准备两端的工具服务和桌面组件，再逐端执行客户端发布。每个平台需使用未发布的客户端版本，完成预演并登录 npm。
-发布入口复核公开地址，使用随包安装器实际安装并核验内核、Sky 和 RG，再上传 npm 包并比对完整性。启动器仅在两端同版本可下载后发布。已完成的单平台发布不会自动撤回。
+只上传本批 R2 目录**里面的内容**，保留相对路径，不要把时间戳目录名当作对象前缀。请勿上传整个 `artifacts/`、发行工作目录或私钥。每个平台的客户端应在运行库就绪后再对外分发。先手动发布两个平台包，确认版本一致且可下载，再发布一次主包。
 
 ## 安装执行内核
 
 ### 本机开发
 
-将可信的 Eidos 仓库放在客户端同级目录，执行 `python build.py`。优先使用 `../Eidos/dist/manifest.json` 及配套文件。缺少交付清单时复用 `.cache/local-kernel/<平台>/`。无缓存或上游提交变化时，构建会调用上游构建工具生成平台程序组和 SDK wheel，此时需安装 Node.js、Git、Rust 和上游要求的编译依赖。也可用 `EIDOS_BUILD_DIST` 指向完整交付目录的绝对路径。文件校验失败会停止构建。
-
-本机构建校验 SDK、程序组和许可，必要时将配套 wheel 安装到当前 Python 环境。生成的应用在 `schematic/kernel/` 内携带本机程序组、清单和许可，可以离线启动。该构建不生成 npm 包。源码入口默认读取同级交付目录或已准备好的本地缓存。配置了 `ZYRA_BIN` 或客户端根目录已有 Zyra 时，源码入口使用指定安装器。
-
-macOS 完成资源复制和启动入口配置后，对宿主做本地临时签名并严格验证，最后复核内核或安装器的摘要。无需 Apple 账户，此步骤不包含 Developer ID 签名或公证。
+源码运行优先使用同级 `../Eidos/dist/manifest.json`，否则读取 `.cache/local-kernel/<平台>/`。首次执行 `python build.py` 会在缺少交付包时准备该缓存。上游提交变化时重新构建，完整性校验失败会中止。直接启动 `main.py` 不自动编译内核。需要使用安装器调试时，可以把配套的 `zyra` 或 `zyra.exe` 放到入口文件旁，或通过 `ZYRA_BIN` 指定其绝对路径。
 
 ### 发行构建
 
-`python build.py release` 自动为构建子进程指定 `ZYRA_BIN` 和 `EIDOS_BUILD_DIST`。构建按清单校验平台原生组、SDK wheel 和许可，核对安装器内嵌的版本与原生组完整摘要，并通过 pip 的 `direct_url.json` 确认实际安装的 wheel。内核有变化时须提供新的 SDK 配套版本，不能用同一发行版本覆盖不同内容。
-
-也可用 `python build.py kernel /path/to/dist --sha256 <manifest-sha256>` 从已知清单摘要安装开发 SDK。该命令仅缓存清单和许可，显式使用 `ZYRA_BIN` 且缺少同级交付清单时可离线复用。发行包的 `schematic/kernel` 仅保留 `kernel.LICENSE` 和 `kernel.NOTICE`。不要向源码仓库提交内核二进制。
+宿主只携带配套 SDK、安装器和许可。`schematic/kernel/` 只允许 `kernel.LICENSE` 和 `kernel.NOTICE`。构建同时校验 SDK wheel、内核版本和程序组摘要。执行内核、Sky、RG、工具服务和 CUA 均独立分发。
 
 首次使用本机执行能力时，宿主调用 `zyra verify kernel --client mind --expected-version <SDK版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。服务启动时还要匹配 SDK 版本。旧 SDK 只使用仍获授权的对应版本。匹配失败会停止启动。
 
@@ -105,10 +77,9 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 1. 如需换图，替换 `WINDOWS_ICON`、`MACOS_ICON` 指向的资源、安装背景及配置页
    `assets/static` 下的图标。官网标签页使用配置页的 SVG 图标，README 使用 `MACOS_ICON`
    指向的白底图标。官网构建时会将它复制到 `/app-icon.png`。
-2. 在各平台执行 `python build.py`。Windows 由构建生成 `build/installer/product.iss` 和向导文案，
-   再编译 `build.iss`。macOS 执行 `bash build.sh` 生成对应显示名和版本的 DMG。
-3. 执行 `npm --prefix npm run sync:product` 同步三份包清单的版本与依赖版本。包描述保持中性，单独改显示名无需改清单。发布时使用
-   `npm --prefix npm run sync:applications` 同步本机产物。执行 `npm --prefix website/docs run build`
+2. 在各平台执行 `python build.py`。构建脚本会自动同步 npm 清单和本机产物。Windows 自动生成 `build/installer/product.iss` 和向导文案，
+   再编译 `build.iss`。macOS 自动生成对应显示名和版本的 DMG。
+3. 执行 `npm --prefix website/docs run build`
    验证官网，并运行 `python -m pytest tests/distribution tests/website -q`。
 
 改名保留 `mind`、`@craftline/mind`、`MIND_HOME`、`MIND_STATE_HOME`、原配置和凭据路径，
@@ -117,53 +88,19 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 
 ### 可选运行库发布
 
-从仓库根目录运行。客户端构建只重建 `artifacts/client/`，安装包输出到 `artifacts/installers/`。
-npm 只同步客户端目录。可选运行库使用 `artifacts/runtimes/<组件>/<平台>/<版本>/`，
-包含原生目录 `runtime/`、构建清单 `artifact.json` 和最终 ZIP。此目录不进入客户端或源码包。
+执行 `python build.py runtimes` 在本机构建工具服务和 CUA。只更新一个组件时可以用 `python build.py helix` 或 `python build.py cua`。本机原始产物位于 `artifacts/runtimes/<组件>/<平台>/<版本>/`。工具服务版本来自 `sidecars/helix/utilities/const.py`，CUA 版本来自 `tools/runtime_release.py`，可传 `--cua-version` 指定。保留原始 ZIP 和 `artifact.json` 后，可以加 `--export-only` 重新验收和签发，无需重编。
 
-推送运行库相关改动到 `main` 时，GitHub Actions 的 **Runtime Packages** 会在 Windows x64 和
-macOS ARM64 上自动测试、构建并校验四个归档。普通构建不读取发布凭据，不上传运行包。
+Windows x64 的桌面组件需要 .NET 10，macOS ARM64 需要 Xcode。macOS 桌面包默认使用 ad-hoc 签名。需要公证时传入 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。工具服务不打包 ADB、FFmpeg、FFprobe 或 k6，详见仓库内的 `sidecars/helix/compile.md`。
 
-工具服务构建不下载、缓存或分发 ADB、FFmpeg、FFprobe 和 k6。构建和 `--upload-only`
-都会拒绝夹带这些程序或旧依赖目录的归档。使用 Android 设备工具前，请安装 Android SDK
-Platform-Tools，并在启动客户端的终端运行 `adb version` 确认可用。
-平台构建脚本和产物路径见源码仓库中的 `sidecars/helix/compile.md`。
+#### R2 手动上传
 
-双端自托管定向验收可在 **Run workflow** 单独勾选 `self_hosted`，不使用发布凭据。正式发布时，在 **Run workflow** 选择 `main` 并勾选默认关闭的 `publish`。
-两个原生任务分别向 R2 暂存不可变归档、读回核对，只通过任务输出传递摘要和修订信息。
-汇总任务在双端成功后检查全部四个对象和清单修订号，随后逐份更新稳定清单。
-任一构建或暂存失败时清单保持原样，已暂存的归档可能留在桶中。自动构建的 macOS 桌面包
-使用 ad-hoc 签名，未公证。需要公证时使用以下本机签名流程。
+默认公开下载源是 `https://runtimes.appserverx.com`，对应 `runtime-public` 桶根目录。每次命令都会输出全新的本批目录。客户端批次包括 `kernel`、`sky`、`rg`，可选组件批次包括 `helix`、`cua`。平台目录名为 `darwin-arm64` 或 `win32-x64`。若显式配置 `PUBLIC_RUNTIME_BASE_URL` 的路径前缀，导出时已包含该前缀。
 
-| 命令 | 行为 |
-| --- | --- |
-| `python build.py` | 构建含本地内核的独立客户端 |
-| `python build.py helix` | 构建工具服务，版本来自 `sidecars/helix/utilities/const.py` |
-| `python build.py cua` | 构建桌面运行库，双端默认版本均为 0.1.0 |
-| `python build.py runtimes` | 构建当前平台的两个运行库 |
-| `python build.py runtimes --upload` | 构建新版本并自动发布 |
-| `python build.py runtimes --upload-only` | 校验已有版本并发布，不重新编译 |
+1. 将本批每个组件的版本目录上传至桶内 `<组件>/<平台>/<版本>/`，里面只有 `<完整 SHA-256>.zip` 和 `version.json`。保留旧版本，禁止用不同内容覆盖同一版本号。
+2. 确认 ZIP 可公开下载、字节数和 SHA-256 匹配，再上传或覆盖 `<组件>/<平台>/stable.signed.json`。稳定清单和版本记录应禁用缓存。手工上传无法保证多文件同时生效，请避免并行操作同一平台的同一组件。
+3. 用本批发行目录内的安装器执行 `zyra check <组件> --client mind`，核对版本和摘要。清单有效期 90 天，过期前用原始发行内容重新签发并手工更新。新版本保留一个已授权的回滚项。
 
-不带上传参数时，三个构建命令都允许重复构建同一版本。每个组件先在临时目录完成编译、归档和解压验证，
-通过后再替换本机对应版本的产物。构建或验收失败时保留原包。需要保留旧归档用于回滚时，请先另存 ZIP 和 `artifact.json`。
-
-两个上传选项也适用于单组件。`--upload` 只构建新的本地版本目录。重试发布已有归档使用 `--upload-only`。
-该模式可加 `--station darwin` 或 `--station win32`，配合 `--helix-version` 和 `--cua-version`
-选取指定版本。仅转移打包结果时，保留版本目录内的 ZIP 和 artifact.json 即可。
-Windows x64 使用 .NET 10，macOS ARM64 使用 Xcode。工具服务需要 Nuitka 和对应平台依赖。
-macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
-`--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。
-
-开发、构建和发布统一执行 `python -m pip install -r requirements.txt`。发布工具放在 `tools/`，仅在上传时加载对象存储客户端并读取发布凭据。
-在 GitHub 的 `runtime-production` 环境限制仅允许 `main` 发布。公开桶只读开放下载，禁止公开写入。首次发布前确认没有授权密钥、账户数据或内部调试文件，保留开源许可和上游出处。
-
-- 环境变量 `PUBLIC_RUNTIME_BASE_URL` 指向直接映射到 R2 对象前缀的 HTTPS 目录，例如 `https://downloads.example.org/runtimes`，无需登录或重定向。
-- 专用 Secrets 为 `PUBLIC_RUNTIME_R2_ACCOUNT_ID`、`PUBLIC_RUNTIME_R2_BUCKET`、`PUBLIC_RUNTIME_R2_ACCESS_KEY_ID` 和 `PUBLIC_RUNTIME_R2_SECRET_ACCESS_KEY`。凭据只允许目标桶的读取、列举和写入。
-- 在受保护的仓库外目录生成 Ed25519 私钥，使用安装器仓库的 `node sign-release.mjs public-key <私钥文件>` 导出标准 Base64 公钥，保存到环境变量 `PUBLIC_RUNTIME_PUBLIC_KEY`。本机发布将绝对路径交给 `PUBLIC_RUNTIME_SIGNING_KEY`。工作流用签发步骤专属 Secret `PUBLIC_RUNTIME_SIGNING_PEM` 传递 PKCS#8 PEM。密钥只能选一种来源，不得提交到仓库。
-
-客户端下载只使用公开归档和签名清单。对同组件、同平台、同版本，`version.json` 只允许绑定一个不可变的 SHA-256。切换前读回存储对象和公开地址，按原 ETag 条件写入 `stable.signed.json`。冲突时停止，检查并发结果。每份清单独立生效，保留上一版和旧客户端需要的归档。
-签名有效期 90 天。启用仓库变量 `PUBLIC_RUNTIME_AUTO_RENEW=true` 后每周检查，在剩余 30 天内续签已验真的清单。也可显式运行 `python -m tools.runtime_storage renew`。修改期限时递增序号，保留原授权版本。
-客户端可运行 `zyra rollback sky --client mind` 切回仍受授权且已安装的上一版，组件可换为 `rg`、`helix`、`cua`。全局修复需发布更高版本。签名源拒绝降级和重放。
+首次打包确认当前平台尚无正式清单后，在用户目录 `~/.config/agent-client/releases/<平台>/` 创建签名密钥。**妥善保管 `signing.pem` 和 `signing.pub`，换电脑时将该平台的原文件安全迁回相同目录。** 不要上传这些文件或提交到仓库。后续两条命令复用同平台密钥。已有签名配置时，`PUBLIC_RUNTIME_SIGNING_KEY` 应指向仓库外的 Ed25519 私钥，配套设置 `PUBLIC_RUNTIME_PUBLIC_KEY`。公钥变更需要更新客户端信任配置。
 
 ### 发布时需要对齐的标识
 
@@ -173,7 +110,7 @@ macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
   `mind upgrade helix`。工具服务从 0.2.0 起由宿主启动时传入本地认证凭据。新版本需配套宿主。
   安装根下的 `runtimes/<组件>/<平台>/<完整摘要>/` 存放工具服务与桌面组件，`runtimes/cua_node/<摘要前16位>/bin/` 存放 Node 和 `node_modules`。搜索工具和原生内核分别放在各自的 `bin/<摘要前16位>/`，安装器记录在 `.installer/`。更新不会覆盖正在使用的旧目录。
 - Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 从 `artifacts/client/`
-  同步，包内运行目录为 Windows 的 `applications/ClientRuntime/` 和 macOS 的 `applications/Client.app/`。
+  同步，两端的 CLI 运行目录均为 `applications/ClientRuntime/`。macOS 的完整应用由 DMG 分发。
   安装器和官网的署名取自 `metadata.const.AUTHOR`。
 - npm 工作区使用 `packages/launcher`、`packages/runtime-win32` 和 `packages/runtime-darwin`。
   运行记录位于用户状态目录的
