@@ -324,6 +324,9 @@ Eidos，未填写的参数沿用内核的模型配置与默认规则。Eidos 根
 <a id="tool-service-commands"></a>
 
 ## 本地工具服务指令
+连接本地工具服务时，宿主和服务均保留原有 PATH。Android 设备操作需要系统已安装
+Android SDK Platform-Tools，启动客户端前可用 `adb version` 检查。其他功能可独立启动。
+
 - `/helix-link`：检查或下载 runtime asset，启动或复用本地工具服务，并以默认 `app` 过滤器接入当前会话
 - `/helix-mode`：仅在本地工具服务已连接时选择 `app / api` 工具过滤器，不启动或接入服务
 - `/helix-unlink`：只从当前会话移除本地 MCP，不停止本地工具服务；需要时可再次使用 `/helix-link` 接入

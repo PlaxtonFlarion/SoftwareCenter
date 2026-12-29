@@ -90,6 +90,8 @@ subagents = false
 `computer` 开关仍然有效。配置好安装器后重启客户端即可重新检测。
 
 启动时不下载 Sky。首次执行会让 Zyra 先核验 Sky，必要时再尝试安装。
+已有运行库通过离线核验后可以直接使用。后台每天最多检查一次，更新在新进程生效。
+终端和 MCP 在准备工作区时通过 Zyra 校验或安装 ripgrep，失败时保留系统命令路径。
 使用包含可信 Sky 发行源的 Zyra 构建。首次执行前也可运行 `zyra ensure sky --client mind`，通过
 `zyra verify sky --client mind` 进行离线核验。自定义安装根目录时，执行这些命令及启动
 客户端需使用同一个 `ZYRA_INSTALL_ROOT`。仅开启 JS 不会获得桌面权限。

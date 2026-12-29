@@ -92,7 +92,7 @@ Fabric 提供可选的云端计算能力，例如 Sandbox、模型、Embedding�
 
 ### AppServer
 
-AppServer 提供可选组件的分发能力。订阅适配器独立维护，日常任务直接由本地 Eidos 执行。
+AppServer 提供可选订阅服务。Zyra 按公开签名清单管理组件下载和更新。日常任务直接由本地 Eidos 执行。
 
 ## 典型场景
 

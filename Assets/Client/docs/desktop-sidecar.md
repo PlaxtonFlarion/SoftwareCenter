@@ -78,24 +78,20 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 
 ## 在客户端中启用
 
-源码与打包版统一在首次获准调用 `computer` 时获取 CUA 清单并下载自包含运行库。
-默认启动路径为 `%USERPROFILE%\.mind\runtimes\cua\win-x64\<version>-<hash前16位>\desktop-sidecar.exe`。
-显式设置 `MIND_STATE_HOME` 时，`runtimes` 位于该状态根；不依赖当前工作目录或仓库中的构建产物。
-主 wheel、源码分发和 `build.py` 不再包含原生运行库，用户不需要 SDK 或本地构建。
+首次获准调用 `computer` 时，Zyra 通过公开签名清单获取桌面运行库。
+默认安装在客户端安装根的 `runtimes/cua/win32-x64/<完整摘要>/desktop-sidecar.exe`。
+状态根只保存提示和检查时间。主 wheel、源码分发和客户端安装包不携带桌面运行库。
 
-首次安装展示 CUA 下载进度，安装总时限为 900 秒（包含清单、锁等待、下载与校验），单次网络
-读取超时为 30 秒；安装不计入原生 IPC 请求超时。归档大小、SHA-256、解压路径和完整运行库
-通过校验后才原子发布，临时 ZIP 随后删除。取消时等待解压线程结束再清理，进程崩溃留下的
-暂存目录在下一次持锁安装时回收。跨进程 OS 文件锁阻止重复安装与半成品启动。
+首次安装展示下载进度，总时限 900 秒，安装耗时不占用原生 IPC 时限。
+安装器检查签名、目标、归档大小、摘要、解压路径与目录内容。中断时回收进程，
+下次持锁安装会清理未完成的暂存目录。首次启动和复用时均复核平台文件。
 
-同一客户端进程固定已校验的版本。新进程查询新版本，旧版本保留供活动会话使用，不自动删除。
-离线时可复用最后一次完整安装；401/403/404、非法清单或缓存损坏不回退。如果提示缓存损坏，
-先退出使用 CUA 的所有客户端进程，只删除错误中指明的版本目录，再启动客户端自动重新下载；
-不要在其他会话使用运行库时删除目录。macOS 与 Windows 使用各自的平台包和发布身份。
+当前工厂固定已核验的入口。后台检查失败不打断活动会话。新版本独立保存，
+切换不会覆盖已有目录。文件损坏时停止使用该目录，修复前先退出使用该版本的所有进程。
 
 Windows 的原生定向测试默认读取 `artifacts/runtimes/cua/win-x64/0.1.0/runtime/`。
 在仓库根目录使用 `python build.py cua --cua-version <版本>` 构建完整归档。
-上传与重试参见[可选运行库发布](maintainer-guide.md#可选运行库发布)。服务端按平台独立读取稳定清单。
+上传与重试参见[可选运行库发布](maintainer-guide.md#可选运行库发布)。安装器按平台独立读取签名清单。
 已安装的旧版客户端不会自动使用源码改动。
 
 在仓库根目录启动本次源码版本，无需修改全局配置：
@@ -424,15 +420,11 @@ python build.py cua --cua-version 0.1.0 \
 `runtime/` 只包含 app bundle，ZIP 不带 SDK、构建缓存或测试夹具。
 ad-hoc 包可以通过下载清单分发用于验证，仍不代表 Developer ID 签名、公证或跨机器运行验收已完成。
 
-生产工厂查询现有 `service=cua, station=darwin, arch=arm64` 契约，安装到
-`~/.mind/runtimes/cua/macos-arm64/<version>-<hash前16位>/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`。
-显式状态根、下载时限、跨进程安装锁、离线复用、损坏拒绝和活动会话固定版本与 Windows 相同。
-解压后只给固定 Mach-O 入口恢复 0755，完整校验签名后原子发布；不会删除隔离属性或绕过 Gatekeeper。
-在仓库根目录执行 `python build.py cua --upload-only --station darwin --cua-version <版本>`，
-读取 `artifacts/runtimes/cua/macos-arm64/<版本>/artifact.json` 并校验其 ZIP，原样上传至
-`runtimes/cua/macos-arm64/`。上传可在 Windows 执行，不重签名、不重压缩；
-公证状态按构建元数据写入发布说明。Mac 与 Windows 的版本、摘要及发布时间分别保存，互不覆盖。
-生产工厂只采用服务端清单选中的包，不会直接读取仓库产物 或回退到另一平台资产。
+Zyra 安装目录为客户端安装根下的
+`runtimes/cua/darwin-arm64/<完整摘要>/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`。
+宿主复核设备架构、部署目标、文件权限和完整签名，保留系统隔离与 Gatekeeper 检查。
+运行 `python build.py cua --upload-only --station darwin --cua-version <版本>`
+可原样发布已验收的 ZIP，不重签名或重压缩。不同平台的签名清单分别生效。
 
 首次系统授权可显式运行开发包入口 `--request-permissions`，按 macOS 提示打开
 “系统设置 → 隐私与安全性”中的辅助功能、屏幕与系统音频录制、输入监控。

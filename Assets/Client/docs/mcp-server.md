@@ -73,9 +73,9 @@ codex mcp add local-agent -- python "<REPO_ROOT>/main.py" mcp-server
 
 服务启动时会：
 
-1. 解析源码或打包入口的 `schematic/supports` 路径。
+1. 解析源码或打包入口以及可信安装器的位置。
 2. 读取 `~/.mind/config.toml`。
-3. 接入原生工具和已启用的外部 MCP。
+3. 通过 Zyra 准备 ripgrep，接入原生工具和已启用的外部 MCP。
 4. 等待 MCP host 调用 `agent_execute`，并处理请求取消、超时和可选会话续接。
 
 MCP host 断开后，服务会关闭外部 MCP、native coding runtime 和运行报告。服务不会自动启动本地工具服务，也不提供远程 HTTP transport。
