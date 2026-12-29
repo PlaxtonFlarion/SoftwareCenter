@@ -84,8 +84,8 @@ subagents = false
 
 关闭 `js_repl` 会同时移除 `js_repl` 和 `js_repl_reset`；关闭 `subagents`
 会禁止内核创建子线程。协作工具由内核注册，`[agents]` 的 `max_concurrent_threads_per_session`
-和 `max_depth` 分别限制并发及深度。Eidos 自行管理分支上下文，不使用旧宿主的
-`default_fork_turns` 和 `max_fork_context_chars`。
+和 `max_depth` 分别限制并发及深度。Eidos 管理分支上下文。旧配置中的
+`default_fork_turns` 和 `max_fork_context_chars` 会触发停用提示，可直接删除。
 
 ## 交互模式
 
@@ -356,9 +356,9 @@ stdio 服务必须使用非交互启动命令，例如 `npx -y @playwright/mcp`�
 
 ### 工具可见性与审批
 
-Eidos 按轮次读取服务配置并管理连接、发现与调用。查看工具目录请用 `/tools`，查看上一轮的服务快照请用 `/mcp`。
-支持函数调用的 `responses`、`chat_completions` 和 `messages` 路由都可以使用直接可见的 MCP 工具。请按工具的原始名称配置筛选与审批，模型侧函数名由内核转换。
-`optional_startup_wait_sec` 不下发给内核。
+客户端每轮检查配置，Eidos 在同一会话内复用连接并管理发现与调用。查看工具目录请用 `/tools`，查看上一轮的服务快照请用 `/mcp`。
+`responses` 使用命名空间工具。`chat_completions` 和 `messages` 由内核将直接可见的 MCP 工具映射为普通函数。过滤和审批仍按原始服务名与工具名配置，延迟加载的工具不会因此直接可见。
+旧配置中的 `optional_startup_wait_sec` 会触发停用提示，可直接删除。
 
 需要审批时，交互界面显示服务、工具和参数。确认仅对当次调用生效。非交互运行不会自动同意审批请求。普通输入表单只能在对应轮次内回答。URL 类型的交互请求会被拒绝。
 

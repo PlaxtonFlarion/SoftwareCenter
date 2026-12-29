@@ -16,7 +16,7 @@
 
 ## 安装执行内核
 
-客户端使用 Eidos `1437cfb1ae9a74c8f18d9b67f3722cfb151b4dda`，协议版本 1，SDK 版本 0.1.0。
+客户端使用 Eidos `c3c97d8d82bd5bde7c3f34bbd771314c66ba5e06`，协议版本 1，SDK 版本 0.1.0。
 先激活仓库虚拟环境并安装 `requirements.txt`。从可信构建取得解压后的宿主包和独立核对的清单摘要。
 
 ```shell
@@ -29,9 +29,9 @@ python build.py
 原生程序、声明文件和清单保存在 `schematic/kernel/macos/` 或 `schematic/kernel/windows/`，
 `schematic/supports/` 只放第三方工具。不要向客户端仓库提交这些产物。
 
-日常打包只运行 `python build.py`。脚本在编译客户端前核对内核提交、协议、文件摘要和 SDK 版本，
+日常打包只运行 `python build.py`。脚本在编译客户端前核对内核提交、协议、文件摘要、SDK 版本及已安装 wheel 的来源摘要，
 复用本机已安装的内核。更新锁定提交、切换目标平台或文件损坏时重新安装对应交付包。
-换虚拟环境后也需在新环境中安装匹配的 SDK。
+换虚拟环境后使用同一交付包安装 SDK。构建读取 pip 写入的 `direct_url.json`，其中 wheel 的 SHA-256 必须与内核清单一致。
 开发时也可以在对应提交的源码树中构建 `npm run build:server`，在客户端虚拟环境执行
 `python -m pip install /path/to/Eidos/sdk/python`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
 开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
