@@ -80,7 +80,12 @@ npm 只同步客户端目录。可选运行库使用 `artifacts/runtimes/<组件
 
 推送运行库相关改动到 `main` 时，GitHub Actions 的 **Runtime Packages** 会在 Windows x64 和
 macOS ARM64 上自动准备工具、测试、构建并校验四个归档。普通构建不读取发布凭据，不上传运行包，
-仅缓存依赖。新工作区可用 `python -m sidecars.helix.dependencies` 单独准备本机工具，已有目录会保留。
+仅缓存依赖。工作流和本地构建使用相同的依赖检查。
+
+`python build.py helix` 和 `python build.py runtimes` 在编译工具服务前自动补齐缺失或空的原生依赖文件。
+文件齐全时直接复用。缺件优先使用校验通过的本地缓存，首次构建且没有缓存时需要联网。
+单独构建客户端、桌面运行库或使用 `--upload-only` 时跳过该步骤。
+如需提前准备，可运行 `python -m sidecars.helix.dependencies`，具体步骤见仓库内的 `sidecars/helix/compile.md`。
 
 正式发布时，在 **Run workflow** 选择 `main` 并勾选默认关闭的 `publish`。
 两个原生任务分别向 R2 暂存不可变归档、读回核对，只通过任务输出传递摘要和修订信息。
