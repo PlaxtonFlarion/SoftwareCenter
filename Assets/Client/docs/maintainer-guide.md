@@ -21,9 +21,9 @@
 | 命令 | 本机产物 |
 | --- | --- |
 | `python build.py` | 正式客户端、系统安装包、npm 平台包和主包，另生成内核、Sky、RG 的 R2 上传目录 |
-| `python build.py runtimes` | 工具服务和 CUA 的 R2 上传目录 |
+| `python build.py runtimes` | 工具服务和 CUA 的 R2 上传目录，可在本机开启自动上传 |
 
-两条命令都不上传 R2 或发布 npm，不需要 R2 密钥和 npm 发布令牌。打包会只读访问公开下载源，核对现有版本和签名。两组可以分别构建，首次分发客户端前须完成各平台的运行库上传。
+默认只生成本地文件，构建时会访问公开下载源，核对现有版本和签名。只有开启[可选运行库自动上传](#r2-自动上传)才需要 R2 凭据。客户端运行库和 npm 包仍需手动发布。两组可以分别构建，首次分发客户端前须完成各平台的运行库上传。
 
 ## 统一客户端发布
 
@@ -99,6 +99,32 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 执行 `python build.py runtimes` 在本机构建工具服务和 CUA。只更新一个组件时可以用 `python build.py helix` 或 `python build.py cua`。本机原始产物位于 `artifacts/runtimes/<组件>/<平台>/<版本>/`。工具服务版本来自 `sidecars/helix/utilities/const.py`，CUA 版本来自 `tools/runtime_release.py`，可传 `--cua-version` 指定。保留原始 ZIP 和 `artifact.json` 后，可以加 `--export-only` 重新验收和签发，无需重编。
 
 Windows x64 的桌面组件需要 .NET 10，macOS ARM64 需要 Xcode。macOS 桌面包默认使用 ad-hoc 签名。需要公证时传入 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。工具服务不打包 ADB、FFmpeg、FFprobe 或 k6，详见仓库内的 `sidecars/helix/compile.md`。
+
+#### R2 自动上传
+
+在每台构建机的仓库根目录将 `.env.example` 复制为 `.env`。已有文件时只补齐缺失的字段。
+在 Cloudflare R2 创建仅限目标桶的对象读写令牌，保管好创建时显示的两项 S3 凭据。
+
+```dotenv
+RUNTIME_R2_ACCOUNT_ID=
+RUNTIME_R2_BUCKET=runtime-public
+RUNTIME_R2_ACCESS_KEY_ID=
+RUNTIME_R2_SECRET_ACCESS_KEY=
+RUNTIME_R2_AUTO_UPLOAD=false
+```
+
+填入账户 ID、桶名、Access Key ID 和 Secret Access Key。确认桶与公开下载域名一致，关闭
+`version.json` 和 `stable.signed.json` 的 CDN 缓存。准备发布时把开关改为 `true`，执行
+`python build.py runtimes`。每台机器只发布本机平台的两个组件。该开关只读取仓库根目录的
+`.env`，不会从 Shell 继承。不要提交或分发该文件，清单签名私钥仍保存在仓库外。
+
+两个 ZIP 均从公开地址下载并核对大小、SHA-256 和版本记录后，才按组件更新并读回稳定清单。
+已有版本文件不会被覆盖。两个清单分别生效，失败时先查看哪一项已经完成。
+网络或权限问题修复后，保持开关开启，执行 `python build.py runtimes --retry-upload` 复验原包、
+重新签发并重试。曾指定 `--cua-version` 时重试沿用同一参数。文件内容改变时须先升版本。
+
+`python build.py`、`python build.py helix`、`python build.py cua` 和所有 `--export-only`
+命令始终只在本地导出。两端首次发布前请确认签名密钥已妥善保存。
 
 #### R2 手动上传
 
