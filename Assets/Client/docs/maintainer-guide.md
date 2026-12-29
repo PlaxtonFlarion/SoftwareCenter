@@ -14,6 +14,28 @@
 
 用户文档应先回答“何时使用、需要准备什么、怎么操作、如何确认结果”，再提供参数与实现细节。首次出现的缩写应解释含义；命令块要区分可直接执行的命令和需要替换参数的示意。
 
+## 统一客户端发布
+
+在原生 macOS ARM64、Windows x64 各自的客户端仓库根目录执行。两端使用相同的客户端提交和 `metadata/const.py` 中的 `APP_VERSION`。命令会同步 npm 工作区版本，不会自动递增版本或提交文件。
+
+1. 使用可信的同级工作副本 `../Eidos`、`../Sky`、`../Zyra`。准备 Python 3.12 虚拟环境、Node.js 24.22 以上的 24.x、npm、Rust 工具链和平台编译工具。内核从源码构建时请安装其仓库锁定的工具链。独立构建目录可避免并发重写依赖和产物。
+2. 激活虚拟环境，执行 `python -m pip install -r requirements.txt`。有完整的 `../Eidos/dist/manifest.json` 时优先核验并使用交付包。没有清单时，命令会编译当前平台的服务及辅助程序，调用上游 `host_bundle.py stage`，生成配套 Python wheel，再通过现有安装入口校验。清单不合格会中止。
+3. 默认在 Sky 中执行 `npm ci`、构建及宿主定向测试。已有可信平台产物时可将 `SKY_DIST` 设为包含 `manifest.json` 的绝对目录，跳过源码构建。两种方式都要经过协议和文件校验。
+4. 命令先编译 Zyra 制作 Sky ZIP，再把固定下载清单编入安装器，核对内嵌清单、下载地址及摘要。客户端仅携带安装器和内核。首次执行 JavaScript 时核验本地 Sky，按需安装。变更固定清单需重新构建客户端。
+
+| 命令 | 行为 |
+| --- | --- |
+| `python build.py release` | 本机预演，构建客户端并核验 npm 压缩包，不上传 |
+| `python build.py release --installer` | 额外生成 DMG 或 Windows 安装程序，需安装 create-dmg 或将 ISCC.exe 加入 PATH |
+| `python build.py release --publish` | 显式发布 Sky 归档与当前平台 npm 包。双端同版本齐备后才发布启动器 |
+| `python build.py release --publish --launcher-only` | 两端已发布但启动器未发布时单独重试，无需重编平台程序 |
+
+输出位于 `artifacts/release/<版本>/<本次目录>/`，系统安装包位于 `artifacts/installers/`。未指定下载地址时，预演使用本机地址。可在本次目录执行 `python -m http.server 48761 --bind 127.0.0.1 --directory sky` 测试首次安装。该预演包只用于本机验证。
+
+**正式发布**前先更新到未使用的版本，完成两端预演并登录 npm。将 `SKY_RELEASE_BASE_URL` 设为公开 HTTPS 下载目录，例如 `https://downloads.example.org/sky`。路径应直接对应独立 R2 桶的对象前缀。发布环境单独配置 `SKY_R2_ACCOUNT_ID`、`SKY_R2_BUCKET`、`SKY_R2_ACCESS_KEY_ID` 和 `SKY_R2_SECRET_ACCESS_KEY`。不要使用已有私有运行库桶或将凭据写入源码。首次发布前确认归档公开分发许可。
+
+每个平台分别执行发布命令。上传只追加按摘要命名的 Sky ZIP，已有对象必须读回一致。随后使用本次安装器及临时安装目录从公开地址实际安装、复核，再上传已核验的 npm 压缩包并比对注册表完整性。第一端成功后不会撤回其已发布的包。第二端完成后自动核对两端并发布启动器。若注册表尚未同步，稍后仅补发启动器。系统安装程序只在本地生成，不自动上传。以上流程不会发布可选的桌面控制和工具服务运行库。
+
 ## 安装执行内核
 
 激活客户端虚拟环境并安装 `requirements.txt`。将可信的 Eidos 宿主交付包解压到客户端仓库旁的
