@@ -1,10 +1,8 @@
-# AI 工程助手
+# mind
 
 <img src="https://docs.appserverx.com/app-icon.png" alt="客户端图标" width="128" height="128">
 
-**智能任务中枢**
-
-**工具编排｜过程可观测 · 会话可恢复 · 能力可扩展**
+在终端里，与 AI 结对编程。
 
 **[Releases](https://github.com/PlaxtonFlarion/SoftwareCenter/releases) · [Assets](https://github.com/PlaxtonFlarion/SoftwareCenter/tree/main/Assets/Client) · [Framix](https://github.com/PlaxtonFlarion/SoftwareCenter/tree/main/Assets/Framix) · [Memrix](https://github.com/PlaxtonFlarion/SoftwareCenter/tree/main/Assets/Memrix)**
 
@@ -27,7 +25,7 @@
 
 ## 🏆 项目简介
 
-**客户端** 是在终端中处理工程任务的代理工具。你描述目标，它结合模型和可用工具读取项目、执行命令、修改文件，并展示操作过程与结果。可以持续对话，也可以从脚本或其他支持 MCP 的应用调用。
+在项目目录运行 `mind`，从一个问题开始，比如“这条测试为什么失败了？”你的 AI 搭档可以阅读相关代码、复现问题，再按你的要求修改代码并运行测试。你可以随时查看改动、接着追问，也可以通过脚本或支持 MCP 的应用调用它。
 
 - **可组合**：按当前会话组合 native tools、外部 MCP 和可选本地工具服务
 - **可观测**：统一投影模型等待、工具调用、审批、重试和终态
