@@ -240,6 +240,7 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/provider`：打开二级选单，动态加载本地 `config.toml` 中的 Provider Profile
 - Provider 选择写入本地 `config.toml` 的顶层 `model_provider`
 - `/model <model-id>`：更新当前 Provider Profile 的模型 ID
+- 输入 `/model` 并按 Enter 后，输入框会等待模型 ID。尚未输入 ID 时按 Esc 可取消，再输入其他命令不会修改模型。
 - 模型写入目标是 `model_providers.<profile-id>.model`
 - 写入成功后会刷新当前进程中的偏好缓存；REPL 每轮请求前也会重新读取配置，所以下一轮模型请求会使用新模型
 - 正在进行中的一轮不会中途切换模型；需要等下一轮输入
