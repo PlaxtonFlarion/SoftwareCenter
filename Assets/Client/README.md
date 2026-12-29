@@ -1,6 +1,6 @@
 # 终端智能代理
 
-![客户端界面](https://raw.githubusercontent.com/PlaxtonFlarion/SoftwareCenter/main/Assets/ClientSource/app_readme.png)
+<img src="https://docs.appserverx.com/favicon.svg" alt="客户端图标" width="128" height="128">
 
 **智能任务中枢**
 
