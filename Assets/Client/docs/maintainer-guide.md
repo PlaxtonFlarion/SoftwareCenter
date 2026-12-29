@@ -14,6 +14,20 @@
 
 用户文档应先回答“何时使用、需要准备什么、怎么操作、如何确认结果”，再提供参数与实现细节。首次出现的缩写应解释含义；命令块要区分可直接执行的命令和需要替换参数的示意。
 
+## 本地构建与发行入口
+
+激活虚拟环境并按 `requirements.txt` 安装依赖后，在客户端仓库根目录选择入口。
+
+| 目的 | 命令 | 结果 |
+|---|---|---|
+| 源码运行 | `python main.py` | 使用已就绪的本机内核和 SDK |
+| 本机独立构建 | `python build.py` | 准备内核和 SDK，生成 `artifacts/client/`，无需下载服务、签名密钥或发布凭据 |
+| 发行预演 | `python build.py release --installer` | 核验当前平台 npm 包并生成系统安装包，不上传 |
+| 发布双端可选组件 | GitHub Actions → **Runtime Packages** → **Run workflow** | 选择 `main`，勾选 `publish`，发布 Windows 和 macOS 上的两个组件 |
+| 正式发布客户端 | 两个平台分别执行 `python build.py release --publish` | 各自发布平台包，第二端核验同版本的两个平台包后自动发布启动器 |
+
+本地构建和发行预演共用 `artifacts/client/`，每次构建都会重建这个目录。正式发行需要单独准备下列依赖和发布凭据。
+
 ## 统一客户端发布
 
 在原生 macOS ARM64、Windows x64 各自的客户端仓库根目录执行。两端使用相同的客户端提交和 `metadata/const.py` 中的 `APP_VERSION`。命令会同步 npm 工作区版本，不会自动递增版本或提交文件。
@@ -54,9 +68,19 @@
 
 ## 安装执行内核
 
-常规发行使用 `python build.py release`。独立构建时，将 `ZYRA_BIN` 指向可信安装器的绝对路径，将 `EIDOS_BUILD_DIST` 指向同批次宿主交付目录（默认为 `../Eidos/dist`），再执行 `python build.py`。构建按清单校验平台原生组、SDK wheel 和许可，核对安装器内嵌的版本与原生组完整摘要，并通过 pip 的 `direct_url.json` 确认实际安装的 wheel。内核有变化时须提供新的 SDK 配套版本，不能用同一发行版本覆盖不同内容。
+### 本机开发
 
-也可用 `python build.py kernel /path/to/dist --sha256 <manifest-sha256>` 从已知清单摘要安装开发 SDK。该命令仅缓存清单和许可，未显式指定交付目录且同级清单缺失时可离线复用。`schematic/kernel` 随包仅保留 `kernel.LICENSE` 和 `kernel.NOTICE`。不要向源码仓库提交内核二进制。
+将可信的 Eidos 仓库放在客户端同级目录，执行 `python build.py`。优先使用 `../Eidos/dist/manifest.json` 及配套文件。缺少交付清单时复用 `.cache/local-kernel/<平台>/`。无缓存或上游提交变化时，构建会调用上游构建工具生成平台程序组和 SDK wheel，此时需安装 Node.js、Git、Rust 和上游要求的编译依赖。也可用 `EIDOS_BUILD_DIST` 指向完整交付目录的绝对路径。文件校验失败会停止构建。
+
+本机构建校验 SDK、程序组和许可，必要时将配套 wheel 安装到当前 Python 环境。生成的应用在 `schematic/kernel/` 内携带本机程序组、清单和许可，可以离线启动。该构建不生成 npm 包。源码入口默认读取同级交付目录或已准备好的本地缓存。配置了 `ZYRA_BIN` 或客户端根目录已有 Zyra 时，源码入口使用指定安装器。
+
+macOS 完成资源复制和启动入口配置后，对宿主做本地临时签名并严格验证，最后复核内核或安装器的摘要。无需 Apple 账户，此步骤不包含 Developer ID 签名或公证。
+
+### 发行构建
+
+`python build.py release` 自动为构建子进程指定 `ZYRA_BIN` 和 `EIDOS_BUILD_DIST`。构建按清单校验平台原生组、SDK wheel 和许可，核对安装器内嵌的版本与原生组完整摘要，并通过 pip 的 `direct_url.json` 确认实际安装的 wheel。内核有变化时须提供新的 SDK 配套版本，不能用同一发行版本覆盖不同内容。
+
+也可用 `python build.py kernel /path/to/dist --sha256 <manifest-sha256>` 从已知清单摘要安装开发 SDK。该命令仅缓存清单和许可，显式使用 `ZYRA_BIN` 且缺少同级交付清单时可离线复用。发行包的 `schematic/kernel` 仅保留 `kernel.LICENSE` 和 `kernel.NOTICE`。不要向源码仓库提交内核二进制。
 
 首次使用本机执行能力时，宿主调用 `zyra verify kernel --client mind --expected-version <SDK版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。服务启动时还要匹配 SDK 版本。旧 SDK 只使用仍获授权的对应版本。匹配失败会停止启动。
 
@@ -113,7 +137,7 @@ Platform-Tools，并在启动客户端的终端运行 `adb version` 确认可用
 
 | 命令 | 行为 |
 | --- | --- |
-| `python build.py` | 仅构建客户端 |
+| `python build.py` | 构建含本地内核的独立客户端 |
 | `python build.py helix` | 构建工具服务，版本来自 `sidecars/helix/utilities/const.py` |
 | `python build.py cua` | 构建桌面运行库，双端默认版本均为 0.1.0 |
 | `python build.py runtimes` | 构建当前平台的两个运行库 |
@@ -152,7 +176,7 @@ macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
   同步，包内运行目录为 Windows 的 `applications/ClientRuntime/` 和 macOS 的 `applications/Client.app/`。
   安装器和官网的署名取自 `metadata.const.AUTHOR`。
 - npm 工作区使用 `packages/launcher`、`packages/runtime-win32` 和 `packages/runtime-darwin`。
-  构建时 `Structure` 只保留空的 `Workspace`。运行记录位于用户状态目录的
+  运行记录位于用户状态目录的
   `reports/Run_<标识>/Recovery/`，终端输出和诊断日志分别写入 `output.log` 和 `debug.log`。
 - 官网源码位于 `website/docs/`。发布流程向公共仓库的 `site/docs/` 同步，Cloudflare Pages 以此为构建根目录。
 
