@@ -139,7 +139,7 @@ mind exec --helix api "检查接口状态"
 
 | 选项 | 说明 |
 |------|------|
-| `--json` | 输出 JSONL 事件流 |
+| `--json` | 输出 JSONL 事件流。内核文件变更使用 `file_change`，外接 MCP 调用使用 `mcp_tool_call` |
 | `--dangerously-bypass-hook-trust` | 本次执行跳过已启用 Hook 的当前内容信任检查 |
 | `-H, --helix [PROFILE]` | 启动或复用本地工具服务；profile 可选 `app` 或 `api`，默认 `app` |
 | `-i, --image <FILE>` | 添加图片附件 |

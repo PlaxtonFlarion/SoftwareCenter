@@ -271,6 +271,7 @@ Eidos，未填写的参数沿用内核的模型配置与默认规则。Eidos 根
 - 当前正在进行中的一轮不会中途切换推理强度；需要等下一轮输入
 
 ## `/permissions`
+- 内核确认命令审批被拒绝后，终端和恢复的历史会显示 `Command declined`。JSONL 保留内核返回的 `declined` 状态，退出码为空。非交互模式无法发起审批时，内核可能返回 `failed`，命令不会执行。
 - `/permissions`：打开权限预设菜单，在 `Read Only`、`Auto`、`Full Access` 间切换。
 - 预设分别对应 `read-only + on-request`、`workspace-write + on-request`、
   `danger-full-access + never`；选择结果同时更新当前会话的执行上下文。
