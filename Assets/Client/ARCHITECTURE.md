@@ -15,8 +15,8 @@ CLI、TUI 和 stdio MCP 的正式入口只装配 Eidos。进程组合根提供�
 本文是客户端的架构权威，只定义客户端内部职责、包边界、依赖方向、状态所有权、
 生命周期和稳定不变量。需求、修复和重构必须先符合本文，再进入实现。
 
-客户端、AppServer 与 Fabric 的跨系统职责、Authority 和集成边界以
-`ARCHITECTURE_SYSTEM.md` 为准；本文受其约束，不重新定义跨系统事实。
+本地执行、续聊、分支和压缩由 Eidos 提供。AppServer 负责可选的订阅和组件分发，
+本地任务不依赖远端执行服务。跨系统接口以对应服务的正式契约为准。
 
 本文不复制以下契约：
 
@@ -78,7 +78,7 @@ agent/
 ├── domain/         # 纯规则、身份、状态转换、权限和补丁模型
 ├── ports/          # 跨职责的最小能力契约
 ├── application/    # 用例、执行上下文、稳定结果和展示投影
-├── harness/        # Session、Run、Hook、宿主工具的生命周期编排
+├── harness/        # Session、Run、宿主工具生命周期和扩展菜单状态
 ├── stores/         # 本地权威事实和幂等边界
 ├── capabilities/   # 本机能力实现
 ├── adapters/       # 线上协议和外部代理映射
@@ -91,7 +91,7 @@ agent/
 - `agent.domain` 只依据显式输入计算规则，不读取环境、文件、数据库或前端状态。
 - `agent.ports` 描述真实可替换能力和生命周期，不充当 Service Locator。
 - `agent.application` 协调领域规则与端口，不拥有事件循环、连接、进程或 UI 控件。
-- `agent.harness` 拥有 Session、Run、Hook、宿主工具、MCP 和 Subscription 的并发与关闭。
+- `agent.harness` 拥有 Session、Run、宿主工具和 Subscription 的并发与关闭。Eidos 管理外接 MCP 连接与 Hook 执行。
 - `agent.stores` 拥有本地事实、CAS 和幂等边界；Store 接收已解析路径或连接。
 - `agent.capabilities` 实现本机能力，`agent.adapters` 隔离 Eidos SDK 与可选服务的变化。
 
@@ -102,8 +102,7 @@ agent/
 恢复历史会话时，`ConfigSession` 保留启动目录和 CLI/Profile 覆盖，`SettingsSession`
 准备目标目录的配置、偏好与权限。组合根先构建目标工作区能力和工具注册表，再交给
 `agent.harness.sessions.workspace_change.WorkspaceChange` 持有。`RootConversationSession`
-在旧目录结束旧会话后同步提交工作区，随后更新历史游标。切换收尾释放旧编码资源并重新
-建立外部 MCP；准备失败只释放待采用资源，提交后的清理错误不回退活动会话。
+在旧目录结束旧会话后同步提交工作区，随后更新历史游标。切换收尾释放旧编码资源并清空外接服务的临时选择与快照。
 TUI 和模型共用 Eidos 按工作区发现的技能目录与名称过滤规则。Eidos 解析技能并注入上下文。适配器通过
 `skills/extraRoots/set` 注册内置目录，按 `skills/list` 返回的实际路径应用启用及禁用规则。
 冻结 Turn 保留原始工作目录，内核按照工作区和会话身份恢复相应线程。
@@ -149,8 +148,7 @@ stores / capabilities / adapters / infrastructure / frontends
 4. CLI、TUI、MCP 和 Subscription 接收已组装的 host、factory 或 port。
 5. `ProcessResourceOwner` 依序关闭前台 Turn、后台任务、MCP、Sidecar、服务、Sandbox、
    Store 和观测资源；单项清理失败不得跳过后续资源。
-   Hook 后台任务由 `HookAsyncTaskOwner` 在客户端关闭时取消并回收，包括尚未取得并发
-   名额的协程；子进程及输出清理由原执行器完成，不等待后台命令自然结束。
+   内核会话结束时由 Eidos 回收外接 MCP 连接及 Hook 后台任务。
 
 跨前端传递的完整组合对象统一命名为 `host`。进入 feature 或 application 后继续收窄为
 实际消费的端口，不把应用宿主当作通用服务定位器。业务模块不得通过全局变量、Controller、
@@ -422,7 +420,7 @@ Turn 表面遵循以下不变量：
 中断和输入必须保持以下语义：
 
 - 根任务和审查通过当前执行任务的取消入口接收中断。重复按键只触发一次取消，
-  已启动的内核轮次由适配器发送中断，准备阶段则停止本地 Hook。收尾完成前保留执行门。
+  已启动的内核轮次由适配器发送中断，准备阶段取消本次提交。收尾完成前保留执行门。
 - `Ctrl+C` 由当前交互表面优先处理，主输入区有草稿时先清草稿。空草稿时中断活动任务，
   空闲时退出。中断提示与动画隐藏同步完成，迟到事件不得恢复旧画面。
 - 空草稿 `Ctrl+D` 可以结束本地观察，未确认的输入只能手动取回。
@@ -446,7 +444,7 @@ Turn 表面遵循以下不变量：
 ## 工具、审批与 Effect
 
 Eidos 调度内建工具，通过 SDK 回调申请宿主能力。宿主根据本轮工具目录校验调用，
-交由工作区或外部 MCP 实现。回调等待期间可以处理中断。完成或取消后关闭本轮资源。
+交由工作区或本地产品扩展实现。回调等待期间可以处理中断。完成或取消后关闭本轮资源。
 
 ```text
 model intent
@@ -465,21 +463,10 @@ model intent
 - 参数在执行前校验，第三方结果在 adapter 边界转换。
 - Approval、Tool Call 和 Effect 各有稳定身份；`request_id` 只承担传输幂等。
 - 审批只决定当前动作，不成为平台或服务端的全局安全策略。
-- MCP 调用必须校验完整调用身份，并消费正式 Effect identity；缺失时不得本地合成权威事实。
-- 外接 MCP 控制以运行实例、工作区和原始配置键定位；连接及工具路由由 infrastructure 的逐服务 owner 维护，资源栈必须在进入它的任务中退出。
-- TUI 通过 Harness owner 的类型化快照与控制请求读取和管理外接 MCP；单服务目标、全量目标及取消导航彼此独立。菜单只产生单服务请求，直接命令显式选择全量；前端不读取 SDK 工具组或自行解析配置推断连接状态。
-- 配置启用、连接状态和工具数量是不同事实。已观察到断线时撤下该连接的工具；清理未确认时保留资源所有权，不建立重叠连接。
-- Harness 通过 MCP owner 的使用范围注入工具来源，根 Turn、Subscription 与 Hook 共同持有冻结目录。runtime 原子记录逐服务引用并检查交互关闭；有引用时 stop/restart 返回 busy，补启动只进入后续目录。
-- 全量 start/force 保留既有连接；本批 required 判定完成后才发布新增目录，失败只回收本批。最终关闭及工作区移交禁止新引用和迟到发布，等待消费者释放；失败资源继续由 Harness owner 持有并重试。
-- 可选服务的前台等待预算由既有 runtime 与连接组归约，预算到期后启动任务继续归原 group 所有；重复预热借用同一启动，不重置期限。连接并发上限跨批次共享，关闭收束包括排队与预检任务。后续成功只加入新的工具使用范围。
-- `infrastructure.mcp.catalog_cache` 是单 runtime 的内存派生缓存，按工作区、原始服务键、有效配置和 OAuth 凭据代际隔离，受容量、字节数与 TTL 限制。缓存不持有连接或后台任务，退休时清空；配置失效、认证变化和连接失败禁止继续复用。
-- 缓存预览不改变连接就绪事实；其使用范围绑定启动 attempt 与完整目录内容版本，并持有同一关闭门禁。缓存移除免审批注解、采用 prompt 且不提供记忆选项，现有权限策略及已获授权仍由审批核心裁决；调用须等待原连接，并验证实时目录及凭据身份，变化时拒绝发送，不迁移或重放调用。SDK 请求排队期间同样检查缓存调用身份；请求异常且发送终态未知时，该约束保持到连接收束。实时目录继续由现有 OAuth 请求边界处理凭据刷新。
-- Session grant 只在相同 Session、Environment、server、connector 和 tool 范围内复用。
-- 交互审批只拥有待决请求和选择；决定提交后即锁定，终态由结构化事实投影。
-- 外接 MCP 的输入交互绑定本地调用，SDK 消息由 `infrastructure.mcp` 转换。内核的 `mcpServer/elicitation/request` 仅接受当前活动线程和轮次的普通表单，拒绝未关联请求、特殊认证、附带扩展元数据的表单和 URL 跳转。结束或取消后丢弃迟到答案。
-- 两条路径共用 `agent.application.mcp.elicitation` 的字段校验和 `agent.domain.mcp_elicitation` 的不可变请求与响应。TUI 只编辑当前请求，`ApprovalCoordinator` 统一管理队列、容量和取消。输入不写入授权、日志或会话历史。
-- 组合边界仅向具备表单和 URL 展示能力的 runtime 注入交互端。连接内工具调用串行绑定 session、turn、call 和 agent 身份，服务端请求具有独立本地输入 ID；SDK 接收循环继续处理取消和其他响应。等待期限包括排队时间，调用结束或连接关闭收束所属交互；调用异常后关闭连接，禁止迟到答案或自动重放。
-- URL 交互由用户明确同意后交给既有浏览器 adapter；表单只接收有界普通字段。交互正文不进入审批历史或客户端协议诊断，SDK 双向消息日志由连接资源栈过滤。
+- 外接 MCP 的发现、连接、工具筛选、审批策略、调用与清理由 Eidos 负责。宿主只传递有效配置和工作区临时选择，保留 `mcp__` 给内核，禁止把外接工具重复注册为动态工具或 JS 嵌套工具。
+- 新建、恢复、分支及压缩时适配器提交本次扩展配置。只读审查不注入外接服务。配置菜单的启停从下一轮生效，`mcpServerStatus/list` 只更新上轮快照，状态读取失败不改变任务终态。
+- `mcpServer/elicitation/request` 只处理当前线程和轮次的受支持表单。审批请求独立展示服务器、工具和参数，只有单次确认可返回接受。无交互端、禁用审批、未知元数据和过期响应均拒绝。
+- `HookManager` 按工作区发现声明并管理摘要信任及启用状态。适配器将允许的声明转换成内核会话配置，提交输入前调用 `hooks/list` 核对已启用条目和摘要。内核决定匹配、执行、超时、阻断和续跑。客户端从内核通知投影用户可见状态。
 - 外部效果成功但本地提交未知时进入 reconciliation，不伪装成失败或自动重放。
 - 不可重放效果不得由接管 actor 自动重试；可重试效果必须有明确幂等保证。
 - `/v1/tools/results` 只发送正式协议字段，不携带工作区、Sidecar 或 UI 私有状态。
@@ -512,65 +499,15 @@ model intent
 - `config/`：配置 schema、分层、偏好、信任和路径契约；
 - `platform/`：进程、Sandbox、Shell、信号、编码和平台差异；
 - `workspace/`：工作区命令、补丁、diff 和运行资源；
-- `mcp/`：MCP session、目录、调用和结果适配；
+- `mcp/` 负责本地产品服务的会话、配置注册表和结果适配。
 - `persistence/`：Transcript 和会话索引的具体存储；
 - `services/`：服务 owner、健康、本地工具服务、Turn 环境和配置宿主；
-- `hooks/`、`sidecars/`、`update/`：对应外部资源的适配与生命周期。
+- `hooks/` 只发现和解析声明。`sidecars/`、`update/` 管理各自的外部资源。
 
-外接 MCP 的 `infrastructure.mcp.stdio_transport` 负责解码前的有界协议帧与 SDK 消息转换，
-`infrastructure.platform.stdio_process` 复用 SDK 公开的跨平台进程启动和进程树关闭能力。
-`ExternalMcpGroup` 的逐连接 owner 在同一任务内进入和退出传输及 session 上下文；HTTP
-初始化重试必须在旧尝试完全关闭后重建，共用上层启动期限，不重试已进入目录读取或工具调用的会话。
+外接服务支持 stdio 和 Streamable HTTP。显式认证变量只按已启用的声明传给内核。
+`NativeMcpLogin` 为指定服务调用 `mcpServer/oauth/login`。宿主打开浏览器，或隐藏读取跳转地址并在原连接提交 `mcpServer/oauth/callback`。只有服务名与登录标识均匹配的完成通知才可终结请求。回环先完成、超时和取消都会释放终端。`mcpServer/oauth/logout` 只清除对应服务的本地凭据。回调验证、凭据保管、刷新和连接认证归 Eidos。CLI 查询配置时不推测登录结果。
 
-外接 MCP OAuth 的身份、凭据快照、绝对过期时间和无机密状态位于
-`agent.domain.mcp_oauth`，访问契约位于 `agent.ports.mcp_credentials`。
-`infrastructure.mcp.oauth_credentials` 拥有凭据版本、恢复和逐目标跨进程事务；
-`infrastructure.platform.credential_vault` 只适配系统凭据库，不持有 MCP 连接或发起授权。
-显式登录、退出及本地状态读取由 `agent.application.mcp.oauth` 协调存储和
-`agent.ports.mcp_oauth` 授权端口；CLI 解析选择、展示结果并提供显式手动输入。
-`infrastructure.config.mcp_oauth` 校验 OAuth 配置及显式认证冲突；
-`infrastructure.mcp.oauth_adapter` 拥有单次发现、注册和授权码交换的 HTTP 客户端，
-`oauth_callback` 拥有该次登录的 loopback 监听、连接任务和一次性回调结果。
-平台浏览器启动由 `infrastructure.platform.browser` 适配，均在组合根注入。
-显式 `login --manual` 通过 `McpOAuthCallbackInput` 借用一次隐藏输入，不自动启动浏览器；
-`frontends.terminal.oauth_input` 拥有输入提示和有界编辑状态，
-`infrastructure.platform.hidden_input` 负责平台终端模式、未完成序列的输入上限及恢复。
-两种回调入口由同一接收器校验地址、state 和 issuer，只消费一次结果；授权 adapter 在
-交换令牌前取消并收束隐藏输入。输入不导航、不回显、不保留历史，所有终态注销
-读取监听、丢弃未消费输入并恢复原终端模式；期限继续由登录用例统一管理。
-登录在浏览器等待期间释放凭据锁，保存时校验开始授权前读取的 generation；退出登录
-留下新版本墓碑，迟到的登录结果不得恢复已删除凭据。只有持久提交完成才能报告登录成功。
-查询中的本地凭据状态不代表实时远端认证状态；凭据不进入展示事件、日志或模型上下文。
-运行时的 `infrastructure.mcp.oauth_runtime` 为每个适用的 Streamable HTTP 连接创建
-HTTPX 认证适配器，组合根注入与 CLI 相同命名空间的凭据存储。每个请求重读当前版本；
-显式 Bearer/Header、stdio 和 SSE 不查 OAuth。空记录允许匿名请求，不要求系统凭据库可用；
-已有凭据不可读时显式失败。运行时不发起交互登录，不重放 401/403 或跟随认证重定向。
-过期刷新在单目标锁内重读、持久标记消费、交换和提交；标记期间没有可重用的旧令牌。
-网络结果不确定、崩溃或保存失败留下 `refresh_uncertain`，明确拒绝继续刷新直到重新登录。
-已发送的刷新在调用方取消后仍完成有界交换和保存；锁等待可取消。响应只能失效其使用的
-凭据版本，不能覆盖并发登录或刷新。`agent.domain.mcp_authorization.McpAuthorizationStatus`
-统一配置类型、本地凭据状态、版本和最后请求观察；`McpServiceSnapshot.authorization`
-承载该无机密事实。凭据替换或退出后清除旧认证结论，迟到响应不得标记较新凭据。
-显式状态查询由既有 runtime 读取本地凭据并按配置身份合并，不额外探测网络。
-CLI 与 TUI 共享展示和恢复提示，TUI 不读取凭据存储；本地存在凭据不代表远端认证已通过。
-连接 owner 撤下失效目录并释放 SDK 资源，已结束的 owner 会唤醒等待中的工具调用。
-认证不会生成工具审批 grant，Turn、Hook 和 Subscription 继续借用同一目录。
-组合边界注入配置根与状态根，凭据命名空间绑定两者、原始配置键和完整服务 URL；恢复的
-快照还绑定 issuer、resource 和 client_id，认证适配器消费令牌前必须验证此绑定。
-
-机密只存于系统凭据库的独立不可变记录。状态根下 `mcp/oauth/` 的 SQLite 索引仅保存
-generation、片段位置、摘要和清理事实，另一个逐目标 SQLite 事务负责跨进程互斥。
-保存先持久登记待写记录，再写机密，最后原子切换活动版本；切换前失败保留旧记录，切换后
-清理失败保留恢复线索并报告失败。恢复时清理未提交及已退休记录，不能把缺片或损坏视为
-未登录。退出先提交递增版本的墓碑，再清除机密；清理完成才报告成功，迟到写入按旧版本拒绝。
-调用方不能在运行中删除锁文件或把索引当作可随意清除的缓存。
-
-凭据事务只允许进入上下文的任务使用，退出关闭锁；同步凭据 IO 在线程中完成后才释放锁，
-不遗弃仍会写入的后台线程。刷新用例负责网络期限及取消后的令牌轮换收束。
-凭据查询只返回 `McpOAuthCredentialView`，展示使用无机密的认证投影；持有快照不表示
-远端认证刚刚通过。令牌、client secret、
-授权码和原始后端异常不得进入日志、模型上下文或配置展示。首版仅保存公共客户端信息，
-不接受 client secret；系统后端不可用时明确失败，不选择插件或明文文件回退。
+Responses 使用原始命名空间。Chat Completions 和 Messages 由内核把当前授权的直接可见 MCP 函数映射到模型接口，返回时还原服务和工具身份。回放历史调用不会扩大授权。客户端不解析模型侧别名，也不通过管理 RPC 代替模型调用。对外的 `agent_execute` 和本地产品工具会话继续由宿主提供。
 
 本地进程输出以字节进入 `infrastructure.platform` 的统一解码生命周期；stdout 与 stderr
 分别持有增量状态，系统读取块不构成字符边界。只有完整字符或 EOF 收束后的文本才能进入
@@ -617,13 +554,8 @@ JavaScript REPL 是本地执行能力，稳定工具名为 `js_repl` 和 `js_rep
 工具来源由注册表或实际连接确定。业务服务不能声明自己是本地工具或外部 MCP，也不能占用
 外部 MCP 的 `mcp__` 名称空间。桌面与脚本入口只接受本地注册表提供的工具。
 进程操作和图片读取只供已启用的脚本嵌套调用，不作为宿主动态工具下发。
-脚本的嵌套调用须经本轮调度器核对目录后进入 Hook 和执行流程。缺少调度器时拒绝调用，
-禁止直接向底层 MCP 会话转发。
-顶层工具的开始与终态由 Eidos 事件生成，回调只交付工具结果和 Hook 反馈。
-桌面、脚本和外接 MCP 共用宿主调用入口。内核保留 `mcp__` 前缀，适配器将外部工具以
-`ext__` 前缀注册，超长或包含不支持字符的名称带摘要后缀。只接受本轮登记的函数名，
-映射冲突时拒绝启动。调用、审批、Hook 和转录均使用原始目录身份。外部服务的 OAuth、
-连接和订阅由宿主统一管理，同一服务不再向内核重复登记连接。
+脚本的嵌套调用须经本轮调度器核对宿主目录，缺少调度器时拒绝调用。禁止直接向底层 MCP 会话转发。
+顶层工具的开始与终态由 Eidos 事件生成，回调只交付宿主工具结果。
 
 Sidecar 必须满足：
 

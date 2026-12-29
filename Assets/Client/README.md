@@ -14,7 +14,7 @@
 
 - 第一次使用：先看 [快速开始](#quick-start) → [模型配置](#model-config) → [执行入口](#execution)
 - 接入外部工具：看 [工具来源](#tool-sources) 和 [外接 MCP](#external-mcp)
-- 开发或维护项目：先看[系统架构](ARCHITECTURE_SYSTEM.md)，再看[客户端架构](ARCHITECTURE.md)和[正文目录](docs/README.md)
+- 开发或维护项目：先看[客户端架构](ARCHITECTURE.md)和[正文目录](docs/README.md)
 
 **专题跳转**
 
@@ -168,10 +168,10 @@ enabled_tools = ["browser_navigate", "browser_snapshot", "browser_take_screensho
 disabled_tools = ["browser_take_screenshot"]
 ```
 
-- `command` 用于 stdio，`url` 用于远程 SSE 或 Streamable HTTP；同一服务只能配置一种目标
+- `command` 用于 stdio，`url` 用于 Streamable HTTP。同一服务只能配置一种目标。
 - `enabled_tools` 和 `disabled_tools` 与 Codex 一致，按原始工具名精确匹配，区分大小写并保留空白，不支持 glob；不要添加 `mcp__服务名__` 前缀
 - 未设置 `enabled_tools` 时默认允许全部工具，显式 `[]` 不暴露任何工具；`disabled_tools` 优先于允许列表，空禁用列表不额外排除工具
-- 工具过滤控制客户端暴露和调用范围，服务仍会连接并发现工具；`enabled = false` 关闭整个服务。修改启动期配置后需要重启客户端
+- `enabled = false` 关闭整个服务。外接连接与工具调度由 Eidos 管理，`/mcp` 临时选择从下一轮生效。
 
 查看实时参数使用：
 
@@ -180,11 +180,10 @@ mind help mcp add
 mind mcp list
 ```
 
-支持 OAuth 的远程服务可通过 `mind mcp login <name>` 打开浏览器并保存本地凭据，
-`mind mcp logout <name>` 清除凭据。配置、范围和本地状态说明见
-[CLI OAuth 登录](docs/cli-usage.md#oauth-浏览器登录)。运行时可恢复凭据并自动刷新，
-工具调用继续使用既有审批策略。支持范围和恢复方式见该说明；运行入口与真实服务的验证步骤见
-[OAuth 验收指南](docs/mcp-oauth-acceptance.md)。
+`responses`、`chat_completions` 和 `messages` 均可调用直接可见的外接 MCP 工具。内核负责模型协议转换，配置和审批仍使用原始服务名与工具名。
+
+远端登录使用 `mind mcp login <name>`。在无浏览器的终端加 `--manual`，按提示隐藏粘贴回调地址。`mind mcp logout <name>` 清除内核保存的本地凭据。
+参阅 [CLI OAuth 登录](docs/cli-usage.md#oauth-浏览器登录) 和 [OAuth 验收指南](docs/mcp-oauth-acceptance.md)。
 
 需要把客户端自身提供给 Codex 等 MCP host 时使用：
 
@@ -220,9 +219,7 @@ main.py
 
 架构文档按以下顺序阅读：
 
-- [系统架构](ARCHITECTURE_SYSTEM.md)：客户端、AppServer 与 Fabric 的职责、Authority 和跨仓生命周期
 - [客户端架构](ARCHITECTURE.md)：客户端内部包边界、依赖方向、状态所有权和生命周期
-- [架构评分卡](ARCHITECTURE_SCORECARD.md)：阶段性架构评审和成熟度记录，不定义架构事实
 - [产品背景与能力生态](docs/architecture.md)：产品定位、使用场景和可选能力，不定义架构事实
 
 <a id="build-release"></a>
@@ -234,5 +231,5 @@ main.py
 
 仓库授权文本见 [LICENSE.md](LICENSE.md)。技术合作与部署支持请联系 `AceKeppel@outlook.com`。
 
-提交代码前请先阅读 [AGENTS.md](AGENTS.md)、[系统架构](ARCHITECTURE_SYSTEM.md)、
+提交代码前请先阅读 [AGENTS.md](AGENTS.md)、
 [客户端架构](ARCHITECTURE.md)和[维护者指南](docs/maintainer-guide.md)，并根据影响范围运行定向测试和文档校验。

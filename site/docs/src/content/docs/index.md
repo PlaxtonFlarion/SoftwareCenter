@@ -25,4 +25,4 @@ pagefind: false
   </div>
 </div>
 
-<div class="developer-entry"><div><strong>构建集成，或参与维护？</strong><p>查看系统架构、协议契约与文档发布约定。</p></div><a href="/generated/system-architecture/">开发者文档 <span aria-hidden="true">→</span></a></div>
+<div class="developer-entry"><div><strong>构建集成，或参与维护？</strong><p>查看客户端架构、协议契约与文档发布约定。</p></div><a href="/generated/client-architecture/">开发者文档 <span aria-hidden="true">→</span></a></div>

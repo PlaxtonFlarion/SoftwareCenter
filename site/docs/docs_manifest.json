@@ -8,25 +8,11 @@
       "summary": "了解产品定位、安装方式、模型配置与工具来源，找到适合当前任务的入口。"
     },
     {
-      "source": "ARCHITECTURE_SYSTEM.md",
-      "target": "system-architecture.md",
-      "section": "开发者",
-      "label": "系统架构",
-      "summary": "客户端、AppServer 与 Fabric 的跨系统职责、Authority、生命周期和集成边界。"
-    },
-    {
       "source": "ARCHITECTURE.md",
       "target": "client-architecture.md",
       "section": "开发者",
       "label": "客户端架构",
       "summary": "客户端内部包边界、依赖方向、状态所有权和生命周期。"
-    },
-    {
-      "source": "ARCHITECTURE_SCORECARD.md",
-      "target": "architecture-scorecard.md",
-      "section": "开发者",
-      "label": "架构评分卡",
-      "summary": "保留迁移至 Eidos 之前的评审和评分。当前职责与边界见系统架构和客户端架构。"
     },
     {
       "source": "LICENSE.md",

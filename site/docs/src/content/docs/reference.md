@@ -52,5 +52,5 @@ description: 按目标查找命令，区分终端入口、对话内操作与任�
 - [Hooks 配置](/generated/hooks/)：生命周期事件、信任与执行边界。
 - [MCP Server](/generated/mcp-server/)：host 配置、工具协议与生命周期。
 - [模板能力](/generated/playbook.template/)：表达式、变量与签名前置材料。
-- [系统架构](/generated/system-architecture/)：客户端、AppServer 与 Fabric 的职责与集成边界。
+- [客户端架构](/generated/client-architecture/)：客户端与执行内核的职责、依赖方向和状态管理。
 - [正文目录](/generated/docs-index/)：所有专题的完整索引。

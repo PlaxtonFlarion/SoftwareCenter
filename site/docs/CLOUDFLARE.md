@@ -24,9 +24,7 @@ Pages 控制台的构建命令必须与本表一致；仓库文件不会自动�
 SoftwareCenter/
 ├── Assets/Client/
 │   ├── README.md
-│   ├── ARCHITECTURE_SYSTEM.md
 │   ├── ARCHITECTURE.md
-│   ├── ARCHITECTURE_SCORECARD.md
 │   ├── AGENTS.md
 │   ├── LICENSE.md
 │   ├── metadata/const.py

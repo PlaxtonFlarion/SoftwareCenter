@@ -9,14 +9,14 @@
 | --- | --- |
 | CLI 参数或对话命令 | 实现、对应定向测试、CLI/交互参考与入口摘要 |
 | 工具输入、默认值或可用范围 | 工具 schema、注册/过滤策略、专题示例 |
-| 状态所有者、依赖或生命周期 | 系统/客户端架构与架构边界审计 |
+| 状态所有者、依赖或生命周期 | 客户端架构与架构边界审计 |
 | 正文说明、导航或网站入口 | 正文事实源、发布清单、构建后的链接与页面 |
 
 用户文档应先回答“何时使用、需要准备什么、怎么操作、如何确认结果”，再提供参数与实现细节。首次出现的缩写应解释含义；命令块要区分可直接执行的命令和需要替换参数的示意。
 
 ## 安装执行内核
 
-客户端使用 Eidos `6f0e22f27870afccb802c456fd4802f75b65a217`，协议版本 1，SDK 版本 0.1.0。
+客户端使用 Eidos `1437cfb1ae9a74c8f18d9b67f3722cfb151b4dda`，协议版本 1，SDK 版本 0.1.0。
 先激活仓库虚拟环境并安装 `requirements.txt`。从可信构建取得解压后的宿主包和独立核对的清单摘要。
 
 ```shell
@@ -94,7 +94,7 @@ Windows x64 使用 .NET 10，macOS ARM64 使用 Xcode。工具服务需要 Nuitk
 macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。
 
-仅在发布环境执行 `python -m pip install -r requirements-release.txt`。
+开发、构建和发布统一执行 `python -m pip install -r requirements.txt`。发布工具放在 `tools/`，仅在上传时加载对象存储客户端并读取发布凭据。
 统一在 GitHub 的 `runtime-production` 环境中配置 `RUNTIME_R2_ACCOUNT_ID`、`RUNTIME_R2_BUCKET`、
 `RUNTIME_R2_ACCESS_KEY_ID`、`RUNTIME_R2_SECRET_ACCESS_KEY`。使用专用发布凭据，
 环境仅允许 `main` 分支，权限限定到 AppServer 签名使用的私有桶。
@@ -133,9 +133,7 @@ macOS 桌面包默认使用 ad-hoc 签名，分发公证包请在构建时提供
 架构与实现按以下权威链维护：
 
 ```text
-ARCHITECTURE_SYSTEM.md
-  -> 客户端 / AppServer / Fabric 跨系统架构
-  -> constrains ARCHITECTURE.md
+ARCHITECTURE.md
   -> constrains implementation
 
 Server contract + protocol/schema + protocol/client
@@ -143,7 +141,7 @@ Server contract + protocol/schema + protocol/client
 ```
 
 `README.md` 和 `docs/` 只负责入口、解释与教学，不得反向定义 Architecture Truth。
-维护时需要保证系统架构、客户端架构、正式协议、实现与用户文档一致。
+维护时需要保证客户端架构、正式协议、实现与用户文档一致。
 
 审批与恢复验收需要覆盖实际交付边界。核对 SDK 审批回调的轮次及调用身份，确保未声明的动态工具被拒绝。
 取消后按回执确认内核终态，缺少确认时保留待核对状态。分别测试供应商有用量和无用量的退出摘要。
@@ -165,7 +163,7 @@ Server contract + protocol/schema + protocol/client
 - 不要在文档里承诺未实现的 REPL 指令
 - 不要在 CLI、TUI、请求协议或会话状态中重新引入 `chat / fast / xtra`
 
-外接 MCP OAuth 按 [OAuth 验收指南](mcp-oauth-acceptance.md) 验证选定运行入口及系统凭据库，
+外接 MCP OAuth 按 [OAuth 验收指南](mcp-oauth-acceptance.md) 验证浏览器回环、隐藏粘贴、按服务注销及系统凭据库，
 再在对应平台执行真实服务验收；源码运行与安装产物的结果分别记录，Windows 检查不能
 替代其他平台的浏览器与凭据库结果。
 
@@ -182,9 +180,7 @@ Server contract + protocol/schema + protocol/client
 
 ## 文档分层规则
 - `README.md`：入口页，只保留最小上手、边界、速查和跳转
-- `ARCHITECTURE_SYSTEM.md`：客户端、AppServer 与 Fabric 的系统级唯一架构权威
-- `ARCHITECTURE.md`：客户端内部唯一架构权威，受系统架构约束
-- `ARCHITECTURE_SCORECARD.md`：阶段性架构评审与成熟度记录，不定义架构事实
+- `ARCHITECTURE.md`：客户端内部职责、状态所有权和生命周期
 - `docs/README.md`：长文档索引，由 `website/docs/docs_manifest.json` 生成
 - `docs/playbook.api.md`：接口约定与协议说明
 - `docs/playbook.load.md`：云端压测、异步任务与结果收束边界
@@ -256,9 +252,7 @@ Server contract + protocol/schema + protocol/client
 ```text
 SoftwareCenter/Assets/Client/
   ├── README.md
-  ├── ARCHITECTURE_SYSTEM.md
   ├── ARCHITECTURE.md
-  ├── ARCHITECTURE_SCORECARD.md
   ├── AGENTS.md
   ├── LICENSE.md
   ├── metadata/const.py

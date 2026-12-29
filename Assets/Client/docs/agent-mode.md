@@ -258,4 +258,4 @@ Auto-run 默认为关闭；需要自动消费时，从 `/mailbox` 开启。若�
 ## 和其他文档的关系
 - [交互模式](interactive-mode.md)：查看 `/listen`、`/mailbox` 和普通对话操作。
 - [产品背景与能力生态](architecture.md)：了解订阅、模型服务和工具的关系。
-- [系统架构](../ARCHITECTURE_SYSTEM.md)：核对本地与远端的状态归属。
+- [客户端架构](../ARCHITECTURE.md)：核对本地与远端的状态归属。
