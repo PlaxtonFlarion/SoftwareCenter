@@ -1,6 +1,6 @@
-# 终端智能代理
+# AI 工程助手
 
-<img src="https://docs.appserverx.com/favicon.svg" alt="客户端图标" width="128" height="128">
+<img src="https://docs.appserverx.com/app-icon.png" alt="客户端图标" width="128" height="128">
 
 **智能任务中枢**
 

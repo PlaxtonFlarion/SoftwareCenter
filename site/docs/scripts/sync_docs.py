@@ -249,6 +249,7 @@ def render_site_metadata(source_root: Path, site_root: Path) -> None:
         icon = services / "configuration_host" / "assets" / "static" / "favicon.svg"
         (site_root / "public").mkdir(exist_ok=True)
         shutil.copyfile(icon, site_root / "public" / "favicon.svg")
+        shutil.copyfile(source_root / literals["MACOS_ICON"], site_root / "public" / "app-icon.png")
 
 
 def sync_reference_docs(source_root: Path, site_root: Path, entries: list[DocEntry]) -> None:

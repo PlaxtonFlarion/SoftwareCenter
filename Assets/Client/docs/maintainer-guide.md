@@ -79,7 +79,8 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 配置页和终端读取相同常量。订阅返回的网页品牌参数由服务端管理。
 
 1. 如需换图，替换 `WINDOWS_ICON`、`MACOS_ICON` 指向的资源、安装背景及配置页
-   `assets/static` 下的图标。官网同步使用配置页的 SVG 图标。
+   `assets/static` 下的图标。官网标签页使用配置页的 SVG 图标，README 使用 `MACOS_ICON`
+   指向的白底图标。官网构建时会将它复制到 `/app-icon.png`。
 2. 在各平台执行 `python build.py`。Windows 由构建生成 `build/installer/product.iss` 和向导文案，
    再编译 `build.iss`。macOS 执行 `bash build.sh` 生成对应显示名和版本的 DMG。
 3. 执行 `npm --prefix npm run sync:product` 同步三份包清单的版本与依赖版本。包描述保持中性，单独改显示名无需改清单。发布时使用
