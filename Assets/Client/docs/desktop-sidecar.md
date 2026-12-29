@@ -71,7 +71,7 @@ python -m pytest tests/infrastructure/sidecars/desktop -q --cua-native
 
 JS 接入回归运行 `python -m pytest tests/integration/test_computer_integration.py -q`，要求 Node
 22.22.0 或更高版本。真实 GUI 链路位于 `test_native_reliability.py` 的
-`test_js_native_observation_and_reset`，同时验证生产注册表、审批账本、Node、C# 和重置。
+`test_js_native_observation_and_reset`，同时验证生产工具注册、Node 与 C# 进程协作以及会话重置。
 若执行环境阻止子进程管道或桌面访问，应在允许这些能力的测试环境运行，保留原错误证据。
 
 <a id="enable-in-client"></a>
