@@ -267,14 +267,14 @@ Eidos，未填写的参数沿用内核的模型配置与默认规则。Eidos 根
 ## `/effort`
 - `/effort`：打开二级菜单设置推理强度，可选 `low / medium / high / xhigh`
 - 写入目标是当前 `model_providers.<profile-id>.reasoning_effort`
-- 写入成功后会刷新当前进程中的偏好缓存；REPL 每轮请求前也会重新读取配置，所以下一轮模型请求会使用新的推理强度
-- 当前正在进行中的一轮不会中途切换推理强度；需要等下一轮输入
+- 保存后，客户端在下一轮将偏好传给内核。正在执行的轮次保持原设置。
+- 当前内核的 `chat_completions` 适配器不会向服务商发送 `reasoning_effort`。状态栏显示本地偏好，实际推理强度由服务商决定。
 
 ## `/permissions`
 - 内核确认命令审批被拒绝后，终端和恢复的历史会显示 `Command declined`。JSONL 保留内核返回的 `declined` 状态，退出码为空。非交互模式无法发起审批时，内核可能返回 `failed`，命令不会执行。
-- `/permissions`：打开权限预设菜单，在 `Read Only`、`Auto`、`Full Access` 间切换。
-- 预设分别对应 `read-only + on-request`、`workspace-write + on-request`、
-  `danger-full-access + never`；选择结果同时更新当前会话的执行上下文。
+- 补丁审批默认按 `d` 拒绝变更并继续当前轮次，按 Esc 取消并中断本轮。若内核仅确认轮次中断，界面会保留 `Result unconfirmed`，表示没有收到该次文件变更的终态。
+- `/permissions` 中的 `Ask for approval` 和 `Approve for me` 均使用 `workspace-write + on-request`，分别交给用户和内核自动审查。Windows 菜单另提供 `Read Only`（`read-only + on-request`）。
+- `Full Access` 需要二次确认，确认后当前会话使用 `danger-full-access + never`。取消会返回上级菜单，原权限保持不变。
 - `network_access` 约束只读和工作区写入沙箱。`Full Access` 不隔离网络，即使配置为 `restricted` 也允许联网。需要阻止网络访问时请选择受限沙箱。
 
 ## `/hooks`、`/agent` 与 `/skills`
