@@ -356,7 +356,7 @@ stdio 服务必须使用非交互启动命令，例如 `npx -y @playwright/mcp`�
 
 ### 工具可见性与审批
 
-客户端每轮检查配置，Eidos 在同一会话内复用连接并管理发现与调用。查看工具目录请用 `/tools`，查看上一轮的服务快照请用 `/mcp`。
+客户端每轮检查配置，Eidos 在同一会话内复用连接并管理发现与调用。查看工具目录请用 `/tools`，查看最近的服务状态请用 `/mcp`。关闭的服务不会触发 OAuth 参数检查。临时启用时会重新检查，当前内核不支持自定义 `oauth.client_metadata_url`。
 `responses` 使用命名空间工具。`chat_completions` 和 `messages` 由内核将直接可见的 MCP 工具映射为普通函数。过滤和审批仍按原始服务名与工具名配置，延迟加载的工具不会因此直接可见。
 旧配置中的 `optional_startup_wait_sec` 会触发停用提示，可直接删除。
 

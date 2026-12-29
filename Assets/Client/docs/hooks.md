@@ -65,6 +65,20 @@ Hook state；profile 或 project 配置中的 state 不能为自身授权。`ena
 - `modified`：保存过信任摘要，但当前内容已经变化，不执行。
 - `untrusted`：没有保存当前 Hook 的信任摘要，不执行。
 
+## 可用事件
+
+| 事件 | 匹配条件 |
+| --- | --- |
+| `PreModelRequest`、`PostModelRequest` | 每次模型请求前后触发，忽略 `matcher` |
+| `PreToolUse`、`PermissionRequest`、`PostToolUse` | 工具名 |
+| `PreCompact`、`PostCompact` | 压缩触发原因 |
+| `SessionStart`、`SessionEnd` | 会话开始或结束原因 |
+| `SubagentStart`、`SubagentStop` | 子 Agent 的类型，例如 `worker` |
+| `UserPromptSubmit`、`Stop`、`Interrupt` | 忽略 `matcher` |
+
+模型请求事件会在同一轮中多次触发。子 Agent 事件由内核在实际创建和停止子 Agent 时触发。
+`PreToolUse`、`PostToolUse`、`SessionStart`、`UserPromptSubmit` 和 `SubagentStart` 可以返回附加上下文。
+
 ## 处理器参数
 
 每个事件包含多个匹配组（MatcherGroup），每组使用一个可选的 `matcher`，并按声明顺序
