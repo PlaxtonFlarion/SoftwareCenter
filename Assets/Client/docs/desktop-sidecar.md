@@ -12,7 +12,9 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 
 桌面观察端口由 `agent/ports/desktop.py` 定义，进程传输由
 `infrastructure/sidecars/desktop/` 实现。Windows 和 macOS 均使用 Sky 的独立 Swift 进程。
-客户端验证随包文件，通过私有标准输入输出与 `desktop-sidecar --parent-pid <客户端 PID>` 通信。与 Aether 使用同一份 Sky 驱动，Pika 使用通用 v1 会话，Aether 的本机代理使用绑定目标的会话。Pika 不加载驱动动态库，不持有系统控件，不在客户端绘制桌面指示层。
+客户端验证随包文件，通过私有标准输入输出与 `desktop-sidecar --parent-pid <客户端 PID>` 通信。
+客户端与 Aether 使用同一份 Sky 驱动，前者使用通用 v1 会话，后者的本机代理使用绑定目标的会话。
+客户端不加载驱动动态库，不持有系统控件，不在客户端绘制桌面指示层。
 
 两种平台均提供窗口枚举、界面观察、截图和输入。Windows 使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
 `computer` 与 `js_repl` 默认开启，仍按本次操作的权限规则审批。
@@ -365,7 +367,7 @@ WGC 帧池、捕获会话、帧和图像资源按请求释放，并限制等待�
 
 Swift 原生实现位于 Sky 的 `drivers/computer`，最低 macOS 14.2，仅支持 ARM64。
 构建需要可读取 Sky 的 Git。打包脚本按 `tools/sky_source.py` 中的固定提交检出源码，
-自动运行包内 Swift 测试，再构建 `desktop-sidecar`。签名前将许可、源码地址、提交号以及对应的
+自动运行包内 Swift 测试，再按 macOS 14.2 部署目标构建 `desktop-sidecar`。签名前将许可、源码地址、提交号以及对应的
 `SkyComputer-source.zip` 放入 `DesktopSidecar.app/Contents/Resources/`。
 构建基线为 Xcode 26.3 / Swift 6.2.4；运行成品使用系统框架，不需要 Swift 或 .NET SDK。
 Intel、Rosetta 下的 x64 Python 和低于 14.2 的系统明确返回 `unsupported_platform`。
@@ -386,7 +388,8 @@ python -m pytest tests/infrastructure/sidecars/desktop/test_macos_native.py --cu
 `artifacts/runtimes/cua/macos-arm64/0.2.0/runtime/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`，
 其他产物通过 `--cua-macos-executable <绝对路径>` 指定。未授权 GUI 测试会明确跳过；
 协议、父进程退出、输入租约、背压与真实 bundle 安装测试无需代替系统授权。
-GUI 验收只操作专用测试窗口，执行时停止手动输入。
+GUI 验收只操作专用测试窗口，执行时停止手动输入。JS 联调用例需要按[维护指南](maintainer-guide.md)
+设置 `ZYRA_BIN` 并确认 `zyra verify sky --client pika` 能验证本批 Sky 运行时。
 
 bundle identity 固定为 `com.axionixlabs.desktop-sidecar`。默认 `--identity -` 生成 ad-hoc
 开发包，不能当作已公证发布包；重编译改变 cdhash，不能承诺 TCC 权限随开发版升级保留。
