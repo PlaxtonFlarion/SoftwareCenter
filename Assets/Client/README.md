@@ -41,7 +41,7 @@
 
 本地执行只需安装匹配的内核和 SDK，并配置[模型服务](#本地执行)。无需配置远端运行时凭据。
 
-可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @popkit/pika`。安装后确认命令可用：
+可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @popkita/pika`。安装后确认命令可用：
 
 ```shell
 pika --version

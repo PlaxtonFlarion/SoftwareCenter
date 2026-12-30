@@ -14,7 +14,7 @@ Provider 是模型服务提供方。模型名、密钥和服务地址需要互�
 在终端运行：
 
 ```bash
-npm install -g @popkit/pika
+npm install -g @popkita/pika
 ```
 
 安装器会按系统下载对应运行时。Windows 推荐使用 Windows Terminal；macOS 可使用系统终端或 iTerm2。

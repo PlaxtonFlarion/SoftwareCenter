@@ -85,7 +85,7 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 3. 执行 `npm --prefix website/docs run build`
    验证官网，并运行 `python -m pytest tests/distribution tests/website -q`。
 
-仅更新显示名时保留 `pika`、`@popkit/pika`、`PIKA_HOME`、`PIKA_STATE_HOME`、原配置和凭据路径，
+仅更新显示名时保留 `pika`、`@popkita/pika`、`PIKA_HOME`、`PIKA_STATE_HOME`、原配置和凭据路径，
 以及协议注册名、发布主体、安装目录、安装器 AppId、macOS Bundle ID 和发布地址。
 许可证中的历史署名独立维护。上述标识若需迁移，应单独验证升级和跨版本兼容性。
 

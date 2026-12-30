@@ -26,7 +26,7 @@ APP_URL = r"https://github.com/PlaxtonFlarion/SoftwareCenter"
 
 # 既有命令、存储命名空间、协议注册名与发布主体独立于显示名。
 APP_NAME = "pika"
-NPM_SCOPE = "@popkit"
+NPM_SCOPE = "@popkita"
 NPM_PACKAGE = f"{NPM_SCOPE}/{APP_NAME}"
 TOOL_SERVICE_COMPONENT = "helix"
 SERVICE_NAME = "agent-client"
