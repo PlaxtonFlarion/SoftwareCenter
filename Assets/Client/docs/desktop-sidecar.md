@@ -26,7 +26,9 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 Windows 和 macOS 均保留系统光标。玻璃燕子用嘴尖指向操作落点，
 移动时收翼再展翼，临近屏幕右边缘时翻转，嘴尖位置保持不变。
 按下时燕子稍微缩小，释放时恢复。静止约 1.4 秒后燕子淡出，移动时重新出现。
-用户移动鼠标不会中断任务，普通按键也不会被当成退出指令。
+只有用户按 **Esc** 会触发桌面接管。移动鼠标、点击、滚动或按其他键都不会被当作接管指令。
+焦点改变、目标被遮挡或按键被占用仍可能导致动作被拒绝或中断。
+如果只提交了部分输入或执行结果不确定，必须停止发送输入，不能自动重放动作。
 
 支持的按钮和文本框可通过系统辅助功能直接操作。即使另一个窗口挡住目标，也无需主动切到前台。
 这种操作不移动鼠标，也不模拟指针点按。应用自身仍可能响应操作打开对话框或改变焦点。
@@ -182,7 +184,7 @@ console.log(controls.map(({index, role, name, actions, focused}) => ({index, rol
 | `reset` | `action` | 关闭当前桌面会话并作废全部引用 |
 
 面向模型的 skill 应要求：先枚举、确认唯一目标、观察后再决定下一步；不猜测窗口或控件引用。
-窗口变化、观察过期或 `reset` 后必须重新获取引用。每次输入后重新观察并核对应用结果；
+窗口变化、观察过期或 `reset` 后必须重新获取引用。每次输入返回成功后重新观察并核对应用结果。
 `eventsSubmitted` 记录提交数量，直接调用一次控件计为 1。`requiresObservation` 始终为真。
 成功回执中的 `effect` 表示提交后能核对的事实。
 
@@ -194,9 +196,9 @@ console.log(controls.map(({index, role, name, actions, focused}) => ({index, rol
 
 工具只在 `effect="confirmed"` 时返回 `verified=true`。读回一致不能证明保存、发送等后续业务已经完成。
 部分错误附带 `nextAction`，建议重新枚举（`list_windows`）、重新观察（`observe`）或停止（`stop`）。
-该建议不会自动执行。结果不明确或读回不同都要先重新观察，
+该建议不会自动执行。成功回执的效果无法确认或读回不同时应先重新观察，
 不自动重试，也不自动改用前台点击或键盘输入。审批与会话记录仍包含调用方提交的参数。
-收到 `user_interrupted` 或 `input_stopped` 后停止本轮桌面调用，不自动 reset 或重试。
+收到 `user_interrupted`、`input_interrupted` 或 `input_stopped` 后停止本轮桌面调用，不自动 reset 或重试。
 普通 `console.log` 不替代
 `host.emitImage()`；专用视觉预览不代表已经操作桌面。无树或截断状态须按原结果说明。
 
@@ -276,7 +278,7 @@ stdout 只写协议，stderr 用于有界诊断。
 | `validate_observation` | `{window, observation}` | 当前有效时返回 `{}`，失效返回结构化错误 |
 | `activate` | `{window}` | `{eventsSubmitted, requiresObservation:true, effect:"unverifiable"}` |
 | `input` | `{window, observation, operation}` | `{eventsSubmitted, requiresObservation:true, effect}` |
-| `end_activity` | `{}` | `{stopped: boolean}`，报告收束前用户是否已按 Esc，空闲时返回 false |
+| `end_activity` | `{}` | `{stopped: boolean}`，报告收束前活动是否因 Esc 接管或输入中断而锁停，未启动时返回 false |
 
 握手结果必须声明 `activityScope="turn"`、三个观察操作和 `end_activity`，
 `inputSupported=true` 必须同时声明 `activate/input` 和 `controlActions=["invoke","set_value"]`。
@@ -335,8 +337,9 @@ WinEvent 通知异步到达，这不是对任意句柄复用竞争的原子保�
 | `window_unavailable` | 窗口隐藏、最小化、被系统隐藏或无法读取边界/DPI |
 | `desktop_busy` / `input_busy` | 其他进程正在输入，或 Windows 报告按键按下；后者带虚拟键码，尚未提交输入，释放后重新观察即可，无需 reset |
 | `focus_changed` / `target_obscured` | 前台窗口、键盘焦点控件变化或物理输入目标被遮挡 |
-| `input_interrupted` | 已提交部分事件后停止，或控件调用结果未知。必须观察，不可重放 |
-| `user_interrupted` / `input_stopped` | 用户按 Esc 中断当前动作或已退出本轮活动，禁止本轮再次操作 |
+| `input_interrupted` | 输入中断或投递结果未知，停止本轮桌面调用，不可重放 |
+| `user_interrupted` | 用户按 Esc 接管，禁止本轮再次操作 |
+| `input_stopped` | 本轮桌面活动已停止，不能据此推断用户按过 Esc |
 | `input_monitor_unavailable` | 无法可靠监听 Esc，停止控制并回收原生进程 |
 | `desktop_unavailable` / `input_rejected` | 交互桌面不可用、节点未提供请求的动作或系统拒绝输入。不自动提升权限 |
 | `overlay_unavailable` / `input_guard_unavailable` | 视觉覆盖层或释放守护初始化/通信失败 |
@@ -433,8 +436,8 @@ AX 和 CGEvent 使用左上原点逻辑屏幕点；AppKit 使用按主屏顶部�
 每个原生请求最多 25 秒，stdout 写入最多 5 秒；退出或 EOF 后无法清理的系统调用由独立时钟终止，
 宿主仍保留 30 秒请求时限和关闭回收。协议错误、取消及未知结果均不可重放。
 
-AppKit 为每屏显示点击穿透、不抢焦点的泛光面板。主屏面板内的双弧微光占用 96 × 24 个逻辑点，
-中心星点距安全区上沿 24 个逻辑点，避开菜单栏和屏幕缺口。
+AppKit 为每屏显示点击穿透、不抢焦点的泛光面板。主屏面板内的双弧微光占用 160 × 40 个逻辑点。
+中央亮点直径为 8 个逻辑点，圆心距安全区上沿 24 个逻辑点，避开菜单栏和屏幕缺口。
 所有屏幕共用一个 96 × 96 逻辑点的透明指针面板，嘴尖位于中心。玻璃燕子原画为 50 × 40 个逻辑点，
 右侧剩余空间不足 54 点时水平翻转。
 原生验收通过 Window Server 核对各屏泛光和指针几何，所有面板就位后才进入下一步。
