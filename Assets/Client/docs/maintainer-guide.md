@@ -29,7 +29,7 @@
 
 在两个平台使用同一提交和 `metadata/const.py` 中相同的 `APP_VERSION`。同级目录保留 `../Eidos`、`../Zyra`。准备 Git、Node.js 24.22 以上的 24.x、npm、Rust 工具链及本机编译工具。Windows 还需能运行 `ISCC.exe` 的 Inno Setup，macOS 使用系统磁盘工具，安装了 `create-dmg` 时会采用定制背景。
 
-运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译，安装配套 SDK。构建在临时目录检出 `tools/client_release.py` 中 `SKY_REVISION` 指定的 Sky 提交，核对提交与工作区后按锁文件安装依赖、构建并测试。维护者需要对 Sky 仓库有读取权限。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。`SKY_DIST` 跳过源码检出和构建，制包前仍核验对应平台的清单和工作进程摘要。
+运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译，安装配套 SDK。构建在临时目录检出 `tools/sky_source.py` 中 `SKY_REVISION` 指定的 Sky 提交，核对提交与工作区后按锁文件安装依赖、构建并测试。维护者需要对 Sky 仓库有读取权限。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。`SKY_DIST` 跳过源码检出和构建，制包前仍核验对应平台的清单和工作进程摘要。
 
 构建脚本自动编译 Zyra，将下载地址、公钥、最低序号和发行基线编入安装器。安装器与客户端主程序同目录，随系统安装包和 npm 平台包一起分发。维护者不需要单独编译、上传或发布 Zyra。macOS 客户端使用本地临时签名，不包含 Developer ID 签名或公证。
 
@@ -98,7 +98,7 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 
 执行 `python build.py runtimes` 在本机构建工具服务和 CUA。只更新一个组件时可以用 `python build.py helix` 或 `python build.py cua`。本机原始产物位于 `artifacts/runtimes/<组件>/<平台>/<版本>/`。工具服务版本来自 `sidecars/helix/utilities/const.py`，CUA 版本来自 `tools/runtime_release.py`，可传 `--cua-version` 指定。保留原始 ZIP 和 `artifact.json` 后，可以加 `--export-only` 重新验收和签发，无需重编。
 
-Windows x64 的桌面组件需要 .NET 10，macOS ARM64 需要 Xcode。macOS 桌面包默认使用 ad-hoc 签名。需要公证时传入 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。工具服务不打包 ADB、FFmpeg、FFprobe 或 k6，详见仓库内的 `sidecars/helix/compile.md`。
+Windows x64 的正式桌面组件需要 .NET 10。macOS ARM64 需要 Xcode 和读取 Sky 仓库的权限，`SKY_DIST` 只覆盖脚本运行库。macOS 桌面包默认使用 ad-hoc 签名。需要公证时传入 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。Windows Swift 候选驱动的独立验收步骤见[原生桌面组件](desktop-sidecar.md#单独验收-windows-swift-候选驱动)。工具服务不打包 ADB、FFmpeg、FFprobe 或 k6，详见仓库内的 `sidecars/helix/compile.md`。
 
 #### R2 自动上传
 

@@ -630,7 +630,9 @@ Sidecar 必须满足：
 
 桌面能力通过 `agent.ports.desktop` 的具名观察结果、执行端口和生命周期端口接入。
 `infrastructure.sidecars.desktop` 独占原生进程启动、私有 IPC 与外部载荷校验；
-`sidecars/cua_windows` 保存 Windows 原生实现，`sidecars/cua_macos` 保存 Swift 原生实现。
+`sidecars/cua_windows` 保存正式 Windows .NET 驱动。macOS 从 `tools/sky_source.py` 固定提交的
+Sky `drivers/computer` 构建 Swift 驱动，`sidecars/cua_macos/build.py` 调用 `tools.desktop_macos` 签名、公证与打包。
+同一提交的 Windows Swift 驱动只通过 `tools.desktop_candidate` 显式构建验收，客户端不加载候选目录。
 平台引用不向上泄露原生句柄。
 窗口列表、控件树和图片为观察结果，不构成用户授权或线上状态。
 
@@ -646,8 +648,9 @@ Application 的单一 `computer` 工具负责严格参数、授权与结果投�
 
 桌面审批复用本地审批队列与事实存储，绑定会话、轮次、调用和参数；本地 `computer` 类别
 不扩展线上审批协议。文件系统写权限不构成桌面授权，显式完整权限预设沿用现有授权语义。
-JS 通过现有 `host.tool` 重新进入工具可见性、schema、审批和 Effect 链；图像与观察元数据
-共同经过既有结果投影。桌面 reset 与 JS reset 各自清理自己的会话；
+JS 通过现有 `host.tool` 重新进入工具可见性、schema、审批和 Effect 链。直接调用 `computer`
+时，宿主向模型分别返回摘要、结构化观察或恢复提示和可选图片，本地转录只保存结果摘要。
+原生内核适配器在轮次结束、异常或取消时关闭同一轮的桌面活动。桌面 reset 与 JS reset 各自清理自己的会话；
 根会话结束和宿主退出由现有 owner 清理两者，adapter 不自行注册工具。
 
 同一实例的请求串行交换。握手验证版本、平台、能力与坐标单位；响应在返回端口前完成

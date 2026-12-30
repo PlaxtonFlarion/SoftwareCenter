@@ -11,7 +11,7 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 | 接入或排查进程通信 | [私有 IPC v1](#私有-ipc-v1) |
 
 桌面观察端口由 `agent/ports/desktop.py` 定义，进程传输由
-`infrastructure/sidecars/desktop/` 实现。Windows 使用独立 C# 进程，macOS 使用独立 Swift 进程。
+`infrastructure/sidecars/desktop/` 实现。正式 Windows 版本使用独立 C# 进程，macOS 使用 Sky 的独立 Swift 进程。
 两种平台均提供窗口枚举、界面观察、截图和输入；Windows 的观察与截图分别使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit，具体差异见文末平台章节。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
 `computer` 与 `js_repl` 默认开启，仍按本次操作的权限规则审批。
 
@@ -35,7 +35,8 @@ TUI 将相邻 `computer` 调用合并为一个两行区块：操作期间显示 
 调用间隙在同一位置提示正在核对结果；只有前方指示符播放动画，标题与正文不做扫色。
 人工审批期间指示符暂停。助手正文、其他工具或回合终态到来时，区块原位收束为
 `Used computer`，显示调用数量及失败、文本读回不一致或未确认的数量。该标题不表示应用中的任务目标已达成。
-默认摘要隐藏输入文本、窗口引用和控件树，完整参数、审批与结果保留在 `Ctrl+T` 完整记录中；
+默认摘要隐藏输入文本、窗口引用和控件树。直接调用时，模型还会收到包含窗口、观察引用、控件树
+或故障恢复建议的 `data` 和可选图片。客户端本地转录保留调用参数与结果摘要，不另存控件树和截图。
 恢复历史时同样合并为静态摘要。中断不把尚未收到结果的调用标为成功。
 
 ## 构建与验证
@@ -73,6 +74,25 @@ JS 接入回归运行 `python -m pytest tests/integration/test_computer_integrat
 22.22.0 或更高版本。真实 GUI 链路位于 `test_native_reliability.py` 的
 `test_js_native_observation_and_reset`，同时验证生产工具注册、Node 与 C# 进程协作以及会话重置。
 若执行环境阻止子进程管道或桌面访问，应在允许这些能力的测试环境运行，保留原错误证据。
+
+### 单独验收 Windows Swift 候选驱动
+
+在 Windows x64 安装 Swift.org 官方工具链及同版本运行库、Visual Studio C++ 生成工具和 Windows SDK，
+准备可读取 Sky 的 Git。打包脚本按 Swift 6.2.3 的标准安装布局核对 `Toolchains` 和 `Runtimes`，
+在能找到 `swift.exe` 的开发者终端中运行。
+运行下列命令前，按上文构建 Windows 测试夹具，并确保可以安全操作交互桌面。
+
+```powershell
+python -m tools.desktop_candidate
+python -m pytest tests/infrastructure/sidecars/desktop -q -rs --cua-native --cua-windows-executable "<上一条命令打印的绝对路径>"
+```
+
+第一条命令在临时目录检出与脚本运行库相同的 Sky 提交，调用 `drivers/computer/build_windows.py`
+运行 Swift 测试、构建驱动并收集依赖。宿主验证 JSONL v1 握手、输入及截图能力和空活动关闭。
+通过后只保留 `artifacts/candidates/sky-windows/<提交>/`，同一目录不会被覆盖。
+第二条命令让 Windows 原生测试和 JS 联调使用指定的候选程序，路径有误会直接失败。
+候选包没有发布清单。生产构建、安装器和客户端继续使用 .NET 目录与校验规则。
+候选包通过握手后，仍须在 Windows 真机验证输入保护、焦点、Esc、松键、覆盖层和截图。
 
 <a id="enable-in-client"></a>
 
@@ -382,7 +402,10 @@ WGC 帧池、捕获会话、帧和图像资源按请求释放，并限制等待�
 
 ## macOS
 
-原生实现位于 `sidecars/cua_macos`，最低 macOS 14.2，仅支持 ARM64。
+Swift 原生实现位于 Sky 的 `drivers/computer`，最低 macOS 14.2，仅支持 ARM64。
+构建需要可读取 Sky 的 Git。打包脚本按 `tools/sky_source.py` 中的固定提交检出源码，
+自动运行包内 Swift 测试，再构建 `desktop-sidecar`。签名前将许可、源码地址、提交号以及对应的
+`SkyComputer-source.zip` 放入 `DesktopSidecar.app/Contents/Resources/`。
 构建基线为 Xcode 26.3 / Swift 6.2.4；运行成品使用系统框架，不需要 Swift 或 .NET SDK。
 Intel、Rosetta 下的 x64 Python 和低于 14.2 的系统明确返回 `unsupported_platform`。
 单一 `computer` 工具、审批、JS 嵌套调用和 Harness 会话生命周期保持共用。
@@ -391,7 +414,6 @@ Intel、Rosetta 下的 x64 Python 和低于 14.2 的系统明确返回 `unsuppor
 
 ```sh
 source venv/bin/activate
-swift test --package-path sidecars/cua_macos --scratch-path .cache/cua-macos-swift --disable-sandbox
 python build.py cua --cua-version 0.1.0
 swift build --package-path tests/fixtures/cua_macos --scratch-path .cache/cua-macos-fixture --configuration release --disable-sandbox
 python -m pytest tests/infrastructure/sidecars/desktop/test_macos_native.py --cua-native -q -rs
