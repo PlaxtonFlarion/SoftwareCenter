@@ -81,45 +81,13 @@ subagents = false
 ```
 
 `js_repl` 和 `computer` 默认开启。桌面操作需要两项同时开启。`subagents` 默认关闭。
-配置键保留为 `features.js_repl`。工具列表显示 `cua_repl.js` 和 `cua_repl.js_reset`，
-模型接口使用 `cua_repl_js` 和 `cua_repl_js_reset`。
+Eidos 通过标准输入输出直连 Sky MCP，工具名由内核提供。运行时需要可核验的 Sky 发行包。
+在对话里描述要操作的窗口和预期结果即可。例如“找到编辑器窗口，点击保存，再检查是否显示已保存”。
+模型按需读取 `computer-use`，通过 `cua_repl.js` 查找窗口、观察并操作。每次调用可填写简短的
+`title`。同一轮可以复用变量，`cua_repl.js_reset` 清空变量，已产生的外部效果不会撤销。
 
-脚本调用可以用可选的 `title` 简述本次操作。TUI 在运行时预览代码，结束后在原位置显示结果，
-没有输出时只显示状态。省略标题或传入空白标题时，界面使用 `cua_repl.js`。
-完整记录保留代码与输出，回放沿用同一标题。以下是带标题的调用及其完成效果。
-
-```json
-{"title": "汇总三项费用", "code": "console.log(12 + 18 + 24);"}
-```
-
-```text
-• 汇总三项费用 · 已完成
-  └ 54
-```
-
-本地 JS 执行使用 Sky 随包的 Node。宿主从应用根目录查找可信的 `zyra`（Windows 为
-`zyra.exe`）。若设置了 `ZYRA_BIN`，宿主只使用该绝对路径，不搜索系统 PATH。
-安装器缺失、为空、不可执行或指向符号链接时，客户端隐藏 JS 执行与重置入口，桌面 SDK 也不可用。配置好安装器后重启客户端即可重新检测。
-
-启动时不下载 Sky。首次执行会让 Zyra 先核验 Sky，必要时再尝试安装。
-已有运行库通过离线核验后可以直接使用。后台每天最多检查一次，更新在新进程生效。
-终端和 MCP 在准备工作区时通过 Zyra 校验或安装 ripgrep，失败时保留系统命令路径。
-使用包含可信 Sky 发行源的 Zyra 构建。首次执行前也可运行 `zyra ensure sky --client pika`，通过
-`zyra verify sky --client pika` 进行离线核验。自定义安装根目录时，执行这些命令及启动
-客户端需使用同一个 `ZYRA_INSTALL_ROOT`。仅开启 JS 不会获得桌面权限。
-
-在 JS 中用 `nodeRepl.write(JSON.stringify(nodeRepl.capabilities))` 查看可用接口。
-`dynamicImport`、`hostTool`、`emitImage` 分别对应动态导入、调用宿主工具和输出图片。
-这些只读标记只说明接口是否存在。调用 `host.tool` 仍须通过本轮工具目录和审批检查。
-Shell、进程交互和图片读取由内核提供，脚本不能通过 `host.tool` 调用这些工具。
-
-在交互终端输入 `!git status` 可以直接运行命令。**仅输入你信任的命令**，这个入口以用户完整权限运行，
-不受模型命令的沙箱和审批策略限制。命令由内核在当前会话执行，结果未知时客户端不会自动重试。
-
-JavaScript 单元报错或超时时，工具会向模型返回错误码和有长度限制的首行说明。进程退出或协议异常时只返回错误码，避免传出宿主诊断信息。
-
-`computer` 控制脚本内的桌面 SDK。模型通过 `cua_repl_js` 调用 `computer.listWindows()` 等方法，
-每次操作都经过宿主授权。源码和安装版均在首次获准调用时按平台获取运行库，无需自行编译。
+请核对脚本和目标后逐次批准。没有交互审批时拒绝执行。拒绝或中断后不会自动重试。
+脚本可通过 `nodeRepl.write` 输出文本，截图由 MCP 自动回传。Shell 与业务工具由模型单独调用。
 详见[原生桌面 Sidecar](desktop-sidecar.md#在客户端中启用)。
 
 关闭 `computer` 保留其他 JS 能力。关闭 `js_repl` 会同时关闭脚本执行、重置和桌面操作。关闭 `subagents`

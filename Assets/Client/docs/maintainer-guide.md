@@ -178,19 +178,11 @@ Server contract + protocol/schema + protocol/client
 
 构建时不提供 `ZYRA_BIN` 也可以运行客户端。若运行时应用根目录和 `ZYRA_BIN` 均未提供
 可执行的 Zyra，客户端隐藏两个 JS 工具，脚本内的桌面 SDK 也随之停用。
-未安装 Sky 时可先验证注册行为和安装器边界，以下定向测试不启动真实 Sky。
-
-```shell
-python -m pytest tests/agent/application/config/test_feature_config.py tests/infrastructure/sidecars/test_javascript_sidecar_bundle.py tests/integration/test_native_kernel.py::test_local_registry_only_contains_host_extensions_and_script_dependencies -q
-```
-
-运行真实 JavaScript 集成测试前，将 `ZYRA_BIN` 设为可信 Zyra 可执行文件的绝对路径，
-使用该程序为客户端预装支持 `node_repl.protocol = 1`、`nodeRepl.write` 和
-`nodeRepl.capabilities` 的 Sky，并确认
-`zyra verify sky --client pika` 成功。若指定 `ZYRA_INSTALL_ROOT`，安装、核验和测试
-须使用同一目录。运行 `python -m pytest tests/integration/test_js_repl.py -q`
-验证真实工作进程、会话复用和重置。此处沿用历史测试文件名，模型工具名为
-`cua_repl_js` 和 `cua_repl_js_reset`。
+运行 `python -m pytest tests/integration/test_sky_mcp.py tests/infrastructure/sidecars/test_javascript_sidecar_bundle.py -q`
+验证启动声明、开关、安装校验和同名冲突。设置 `SKY_TEST_ROOT` 为本机 Sky 构建的
+`dist/cua_node` 绝对路径可用真实 MCP 服务验证握手、表单、同轮变量复用和迟到请求拒绝。
+该用例使用模拟内核元数据。正式交付必须由 Zyra 验签，确认 `zyra verify sky --client pika`
+通过且清单含 `standalone_mcp`，并在交互终端验证授权与拒绝。
 
 先完成上面的内核安装，再运行 `python -m pytest tests/integration/test_native_kernel.py -q -rs`。
 验收采用本机回环模型服务、隔离状态目录与实际 Eidos 进程。缺失 SDK 或原生程序造成的跳过不能视为实机通过。

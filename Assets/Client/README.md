@@ -124,7 +124,7 @@ CLI / TUI / stdio MCP / Subscription
 - **Native tools**：项目检查、受控命令、补丁、图片查看、计划和本地执行能力
 - **External MCP**：通过用户配置接入 Playwright、数据库、知识库等第三方服务
 - **本地工具服务**：按需提供设备、协议、媒体和性能工具，不是客户端的启动前置条件
-- **功能开关** 本地 JavaScript REPL 和桌面能力默认开启，子代理默认关闭。模型通过 `cua_repl_js` 使用桌面 SDK。关闭 JS 会同时停用桌面操作，单独关闭 `computer` 不影响其他脚本。修改 `[features]` 后重启，详见[命令行参考](docs/cli-usage.md#进程级选项)。
+- **功能开关** 本地 JavaScript REPL 和桌面能力默认开启，子代理默认关闭。Eidos 直连 Sky MCP，模型通过 `cua_repl.js` 使用桌面 SDK。关闭 JS 会同时停用桌面操作，单独关闭 `computer` 不影响其他脚本。修改 `[features]` 后重启，详见[命令行参考](docs/cli-usage.md#进程级选项)。
 
 工具可见性不等于执行授权。实际调用仍受沙箱、审批策略、工具过滤和 Effect 规则约束。
 
