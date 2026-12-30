@@ -630,9 +630,10 @@ Sidecar 必须满足：
 
 桌面能力通过 `agent.ports.desktop` 的具名观察结果、执行端口和生命周期端口接入。
 `infrastructure.sidecars.desktop` 独占原生进程启动、私有 IPC 与外部载荷校验；
-`sidecars/cua_windows` 保存正式 Windows .NET 驱动。macOS 从 `tools/sky_source.py` 固定提交的
-Sky `drivers/computer` 构建 Swift 驱动，`sidecars/cua_macos/build.py` 调用 `tools.desktop_macos` 签名、公证与打包。
-同一提交的 Windows Swift 驱动只通过 `tools.desktop_candidate` 显式构建验收，客户端不加载候选目录。
+Windows 和 macOS 从 `tools/sky_source.py` 固定提交的 Sky `drivers/computer` 构建独立 Swift 进程。
+Windows 由 `tools.desktop_windows` 调用 Sky 构建并复核 x64 程序、运行库及握手。
+macOS 由 `tools.desktop_macos` 调用 Sky 构建并完成签名、公证与打包。
+两端随组件提供完整驱动源码和许可。测试专用窗口及像素采样程序只存在于 `tests/fixtures`。
 平台引用不向上泄露原生句柄。
 窗口列表、控件树和图片为观察结果，不构成用户授权或线上状态。
 
@@ -673,9 +674,8 @@ JS 通过现有 `host.tool` 重新进入工具可见性、schema、审批和 Eff
 原生会话、单轮桌面活动和单次输入分别管理资源。`TurnContext` 为每轮创建独立的
 `DesktopActivity`，直接调用和 JS 嵌套调用共用。首次获准执行时 Harness 登记收尾。
 有输入能力的原生进程从首次桌面请求开始在各屏显示柔光和顶部退出提示，并持续跟随指针，
-跨观察、模型等待与审批保持。覆盖层不激活、点击穿透并排除捕获。Windows 由活动持有
-代理指针与系统光标方案守护，最后一个活动退出后恢复方案。macOS 用穿透光晕跟随前台应用
-的系统光标。目标线程的光标显示计数、按下记录和输入互斥锁仅覆盖实际输入。
+跨观察、模型等待与审批保持。覆盖层不激活、点击穿透并排除捕获。
+两端均保留系统指针，通过独立窗口提供指针反馈。按下记录和输入互斥锁仅覆盖实际输入。
 
 用户按 Esc 退出当前桌面活动，原生层立即锁停并收起提示，正在执行的动作释放按下状态。
 普通鼠标移动、其他按键和代理自身发送的 Esc 不触发退出。停止决定保留到本轮结束，

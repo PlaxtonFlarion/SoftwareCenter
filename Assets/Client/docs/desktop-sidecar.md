@@ -11,7 +11,7 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 | 接入或排查进程通信 | [私有 IPC v1](#私有-ipc-v1) |
 
 桌面观察端口由 `agent/ports/desktop.py` 定义，进程传输由
-`infrastructure/sidecars/desktop/` 实现。正式 Windows 版本使用独立 C# 进程，macOS 使用 Sky 的独立 Swift 进程。
+`infrastructure/sidecars/desktop/` 实现。Windows 和 macOS 均使用 Sky 的独立 Swift 进程。
 两种平台均提供窗口枚举、界面观察、截图和输入；Windows 的观察与截图分别使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit，具体差异见文末平台章节。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
 `computer` 与 `js_repl` 默认开启，仍按本次操作的权限规则审批。
 
@@ -19,7 +19,7 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 蓝色底光上叠加冰青色亮部，沿四边流动并向内起伏。扩散深度按屏幕短边的约四分之一计算，
 限制在 188–312 个逻辑像素内，小屏最多占短边的 32%。系统关闭动态效果时保留静态柔光。
 顶部的 **Esc 退出控制** 提示保持静止。枚举、截图、模型思考及后续审批期间，鼠标光晕始终跟随
-实际位置，点按时额外扩散一次波纹。Windows 在蓝光亮起期间使用冰白代理指针替代标准系统光标。
+实际位置，点按时额外扩散一次波纹。Windows 保留系统光标，蓝光和指针反馈由单独的窗口显示。
 macOS 的箭头由前台应用管理。用户移动鼠标不会中断任务，普通按键也不会被当成退出指令。
 
 支持的按钮和文本框可通过系统辅助功能直接操作。即使另一个窗口挡住目标，也无需主动切到前台。
@@ -41,58 +41,40 @@ TUI 将相邻 `computer` 调用合并为一个两行区块：操作期间显示 
 
 ## 构建与验证
 
-Windows 开发使用 .NET SDK 10.0.403，安装在系统位置，不放入仓库。
-`sidecars/cua_windows/global.json` 固定 SDK 基线，允许同 feature band 的补丁版本。
-目标框架为 `net10.0-windows10.0.19041.0`；这是 API 编译基线，不代表该系统版本已完成验收。
-Windows 发布配置生成 x64 自包含目录，携带 .NET 10 Windows Desktop Runtime；运行产物不要求
-安装开发 SDK。尚未在未安装 .NET 的独立 Windows 机器上完成验收。
+### Windows x64
 
-在 `sidecars/cua_windows` 中构建：
-
-```powershell
-dotnet restore DesktopSidecar.csproj --locked-mode
-dotnet publish DesktopSidecar.csproj -p:PublishProfile=Windows -p:RestoreLockedMode=true
-dotnet build ../../tests/fixtures/cua_windows/Fixture.csproj --configuration Release
-dotnet build ../../tests/fixtures/cua_encoding/Encoding.csproj --configuration Release
-```
-
-在仓库根目录运行：
+构建需要 Python 3.11 或更高版本、可读取 Sky 的 Git、Visual Studio C++ 生成工具及 Windows SDK。
+安装 Swift.org 官方 Windows 工具链及同版本运行库。构建脚本按 Swift 6.2.3 的标准安装布局
+匹配 `Toolchains` 和 `Runtimes`，从能找到 `swift.exe` 的开发者终端进入仓库根目录。
 
 ```powershell
 . ./venv/Scripts/Activate.ps1
-python -m pytest tests/infrastructure/sidecars/desktop -q
-python -m pytest tests/infrastructure/sidecars/desktop -q --cua-native
+python build.py cua
 ```
 
-第二条测试命令要求交互式 Windows 桌面，会打开专用测试窗口并操作真实鼠标键盘，期间应停止
-手动输入。它断言控件树、截图、窗口引用失效、观察过期、资源上限、按钮计数、文本与按键释放。
-重叠窗口夹具还检查后台操作时前台焦点和指针是否保持、文本读回与并发编辑保护。
-未传 `--cua-native` 时原生测试明确跳过。
-协议与故障测试使用独立进程替身，不把替身结果作为原生平台支持的证据。
+默认组件版本为 `0.2.0`。脚本从 `tools/sky_source.py` 固定的 Sky 提交检出
+`drivers/computer`，调用包内 `build_windows.py` 运行 Swift 测试并编译 release 版本。
+启动握手使用隔离的运行环境。宿主还会校验程序与 16 个 DLL 的 x64 原生 PE 标头、
+截图和输入能力、坐标单位以及空活动关闭。发行目录包含 `desktop-sidecar.exe`、Swift 与 VC
+运行库、`LICENSE.md`、`SOURCE.txt` 和对应的 `SkyComputer-source.zip`。
+签发前按安装规则解压检查归档内容。运行成品无需安装 Swift、Visual Studio 或 .NET。
 
-JS 接入回归运行 `python -m pytest tests/integration/test_computer_integration.py -q`，要求 Node
-22.22.0 或更高版本。真实 GUI 链路位于 `test_native_reliability.py` 的
-`test_js_native_observation_and_reset`，同时验证生产工具注册、Node 与 C# 进程协作以及会话重置。
-若执行环境阻止子进程管道或桌面访问，应在允许这些能力的测试环境运行，保留原错误证据。
-
-### 单独验收 Windows Swift 候选驱动
-
-在 Windows x64 安装 Swift.org 官方工具链及同版本运行库、Visual Studio C++ 生成工具和 Windows SDK，
-准备可读取 Sky 的 Git。打包脚本按 Swift 6.2.3 的标准安装布局核对 `Toolchains` 和 `Runtimes`，
-在能找到 `swift.exe` 的开发者终端中运行。
-运行下列命令前，按上文构建 Windows 测试夹具，并确保可以安全操作交互桌面。
+以下两项 .NET 10 测试程序分别提供专用窗口和独立的预览像素采样。只在 GUI 验收时构建。
 
 ```powershell
-python -m tools.desktop_candidate
-python -m pytest tests/infrastructure/sidecars/desktop -q -rs --cua-native --cua-windows-executable "<上一条命令打印的绝对路径>"
+dotnet build tests/fixtures/cua_windows/Fixture.csproj --configuration Release
+dotnet build tests/fixtures/cua_encoding/Encoding.csproj --configuration Release
+python -m pytest tests/infrastructure/sidecars/desktop -q
+python -m pytest tests/infrastructure/sidecars/desktop -q -rs --cua-native
 ```
 
-第一条命令在临时目录检出与脚本运行库相同的 Sky 提交，调用 `drivers/computer/build_windows.py`
-运行 Swift 测试、构建驱动并收集依赖。宿主验证 JSONL v1 握手、输入及截图能力和空活动关闭。
-通过后只保留 `artifacts/candidates/sky-windows/<提交>/`，同一目录不会被覆盖。
-第二条命令让 Windows 原生测试和 JS 联调使用指定的候选程序，路径有误会直接失败。
-候选包没有发布清单。生产构建、安装器和客户端继续使用 .NET 目录与校验规则。
-候选包通过握手后，仍须在 Windows 真机验证输入保护、焦点、Esc、松键、覆盖层和截图。
+最后一条命令要求交互式 Windows 桌面，会操作测试窗口和真实鼠标键盘，执行时应停止手动输入。
+可用 `--cua-windows-executable <绝对路径>` 指定另一份同协议测试驱动，路径错误会直接失败。
+测试覆盖窗口引用、控件树、截图像素和体积、前台与后台操作、并发编辑、Esc、松键和异常退出。
+未启用 `--cua-native` 时跳过 GUI 验收，协议测试使用独立进程替身。
+JS 联调需按[维护指南](maintainer-guide.md)配置 Zyra 和 Sky，运行
+`python -m pytest tests/integration/test_computer_integration.py -q`。
+原生实测用例 `test_js_native_observation_and_reset` 经过生产注册表、JS 和 Swift 进程。
 
 <a id="enable-in-client"></a>
 
@@ -109,7 +91,7 @@ python -m pytest tests/infrastructure/sidecars/desktop -q -rs --cua-native --cua
 当前工厂固定已核验的入口。后台检查失败不打断活动会话。新版本独立保存，
 切换不会覆盖已有目录。文件损坏时停止使用该目录，修复前先退出使用该版本的所有进程。
 
-Windows 的原生定向测试默认读取 `artifacts/runtimes/cua/win-x64/0.1.0/runtime/`。
+Windows 的原生定向测试默认读取 `artifacts/runtimes/cua/win-x64/0.2.0/runtime/`。
 在仓库根目录使用 `python build.py cua --cua-version <版本>` 构建完整归档。
 上传与重试参见[可选运行库发布](maintainer-guide.md#可选运行库发布)。安装器按平台独立读取签名清单。
 已安装的旧版客户端不会自动使用源码改动。
@@ -235,56 +217,23 @@ JS Cell 的时间预算不包含宿主工具或审批等待；这些等待由对
 
 ## 蓝光预览
 
-Windows 原生程序提供独立视觉预览。在 `sidecars/cua_windows` 目录运行：
+在仓库根目录启动已构建的驱动，预览时长为 1–120 秒。
 
 ```powershell
-dotnet run --configuration Release -- --preview-glow 45
+./artifacts/runtimes/cua/win-x64/0.2.0/runtime/desktop-sidecar.exe --preview-glow 45
 ```
 
-各显示器边缘显示宽幅蓝色柔光，四角填满，不绘制边框线；另用独立小窗口展示冰白代理指针、
-移动轨迹和波纹。窗口不取得焦点、不进入任务栏，并设置鼠标穿透。
-时长参数为 1–120 秒，出现和结束时渐变；按 Esc 可提前关闭。
+独立预览仅显示柔光、退出提示和指针反馈，允许捕获以便视觉验收。
+各屏的柔光和指针由独立的点击穿透窗口显示，出现时保持原有焦点。
+诊断中的 `frameTiming` 反映更新间隔，不能作为显示器帧率或真实输入延迟的测量结果。
 
-指针按目标窗口的逻辑短边温和适配，绘制比例限定在原始设计的 37.8%–44.8%，主体高约
-17–20 DIP，透明承载窗口约 54–65 DIP，包含柔影和波纹空间。预览按显示器范围适配。
-目标物理尺寸先按指针所在显示器的 DPI 换算，系统显示缩放只应用一次；热点、柔影和
-点击光圈使用相同比例，切换目标尺寸后重新定位，保持实际点击点不偏移。
-箭尖始终对准真实鼠标落点，速度只影响箭身的倾角和光晕形状。点击短暂按压回弹，拖拽时
-光晕收紧并保留小光圈，成功放下后扩散一道较轻的波纹，取消拖拽则直接复原。
-滚动沿提交方向显示一道短弧。关闭系统动态效果后保留指针定位和静态拖拽标记。
-预览依次演示移动、点击、拖放和滚动，进入退出淡出时立即停止指针移动和新波纹调度。
-每屏柔光使用按周长衔接的四条边缘纹理，宽幅底光叠加不同速度的高光和微弱逆流。
-各层独立随机选取初相、速度和调速周期，亮部在转角处向外沿收拢。硬件渲染跟随 WPF
-合成回调，最高每秒更新 60 次；纯软件渲染使用单独的调度时钟和更密的纵向采样。
-指针与柔光各自按实际经过时间计算，停帧后跳过积压的位置。柔光只在窗口可见且
-系统允许动态效果时调度，贴图繁忙时跳过提交。窗口关闭由 WPF 应用生命周期统一处理，
-退出后再报告剩余窗口数量。
-退出诊断 `frameTiming` 提供调度间隔的样本数、均值、P95、P99、最大值和超过 34 毫秒的次数；
-排除启动首秒与退出淡出。这些数值不等同于显示器呈现帧率，也不测量真实输入延迟。
+正式活动的覆盖层使用 `WDA_EXCLUDEFROMCAPTURE` 排除捕获，指针跟随真实鼠标位置，
+不替换用户的系统光标方案。外部 Esc 停止活动，正在执行的输入通过释放守护清理按下状态。
+窗口位置或 DPI 变化、失焦或遮挡时仍会拒绝不安全的输入。
 
-此独立预览不会生成真实输入，允许被捕获以便视觉验收。`computer` 的操作覆盖层复用同一
-蓝光和指针绘制，按系统指针位置移动，并使用 `WDA_EXCLUDEFROMCAPTURE` 排除捕获。
-指针的 Win32 分层窗口与全屏柔光各自使用独立的消息线程。指针线程通过系统位置通知和
-代理的移动提交获取最新坐标，直接移动已绘制的小窗口，光效或尺寸变化时才更新像素。
-为覆盖系统合并的位置通知，移动时用高精度定时器每 2 毫秒补采样，静止 150 毫秒后停用。
-最多保留一个待处理的采样请求，不排队补播旧坐标。动作结束后保留当前尺寸，让波纹自然淡出。
-代理移动和滚轮用独立高精度计时器，按每秒 120 次的目标节奏调度。停帧后按实际时间继续，
-不补播错过的位置。点击和拖放的视觉反馈异步绘制，输入无需等待动画完成。
-同一次活动中，每个显示器复用一个穿透窗口，柔光更新不改变居中退出提示和窗口边界。
-显示布局或 DPI 发生变化时，柔光线程合并系统通知，保留边界未变的窗口并更新其物理位置。
-独立键盘钩子只将外部 Esc 按下视为退出，触发后注销并关闭覆盖层与采样时钟。
-活动开始时，独立守护进程将 Windows 标准系统光标临时替换为透明光标。登录会话内共享这一
-替换状态，最后一个活动结束、按 Esc 或原生进程崩溃时由守护重载当前光标方案。
-物理输入期间还会隐藏目标输入线程的光标，动作结束时立即撤销对该线程显示计数的调整。
-单击将最终定位、按下和抬起同批提交，拖拽首尾和滚轮分别与定位同批提交。
-窗口位置或 DPI 变化、失焦或遮挡时仍会拒绝不安全的输入，柔光保持在显示器边缘。
-可在专用窗口执行 1200 毫秒移动来观察指针和蓝光，随后等待并手动移动鼠标核对跟随效果。
-原生测试 `test_glow_preview.py` 验证预览窗口显示、前台保持、穿透样式、小窗口尺寸、
-指针移动与蓝光位置独立、自动关闭及非法时长。捕获夹具按进程定位可捕获的预览窗口，
-对比间隔帧的四边光量、中心和提示区，避免把动态窗口作为稳定的输入观察目标。
-`test_native_input.py` 检查跨调用持续显示、外部鼠标移动、按键区分、空闲与拖拽时按 Esc、
-捕获排除、点击和资源回收，并实际绘制系统箭头与文本光标验证透明和恢复状态。原生夹具
-在同一个指针控件上采集不同动作的画面，核对热点、波纹方向、拖拽取消及动作结束后的复原。
+`test_glow_preview.py` 通过独立测试程序按 PID 采样预览窗口，检查画面、移动、穿透和退出。
+`test_native_input.py` 通过专用窗口检查覆盖层、指针热点、系统箭头与文本光标可见性、
+跨调用持续显示、空闲或拖拽时按 Esc、输入互斥与崩溃后的释放。
 多屏与混合 DPI 仍需在相应设备验收。
 
 完整模型链路可在 Windows 交互桌面运行：
@@ -334,9 +283,8 @@ stdout 只写协议，stderr 用于有界诊断。
 
 请求限制 64 KiB、响应限制 32 MiB，均包含帧末换行；窗口上限 128；控件上限 256、深度上限 8；
 截图上限 1600 万像素和 8 MiB 编码数据；请求身份缓存上限 10000。
-原生侧先编码 PNG，超过 1 MiB 优化目标时尝试 JPEG 90/85 质量、4:4:4 色度；
-优先保留原尺寸，达到质量下限仍超过 8 MiB 时才等比例缩小。1 MiB 是优化目标，
-不是强制牺牲分辨率的上限。图片格式、实际宽高与观察缓存同时返回。
+Windows 使用 WIC 编码 PNG，超过 8 MiB 时按原比例缩小并重新编码，仍超出预算时返回
+`capture_limit`。图片格式、实际宽高与观察缓存同时返回。macOS 编码策略见下文。
 客户端交付前与服务端统一校验完整结果 16 MiB、普通内容 2 MiB、单图 8 MiB；
 预算计入 Base64 和元数据，多图合计不得超限。错误包含位置和字节数，不记录图像正文。
 不可重试交付错误停止自动恢复，保持旧轮恢复门禁；补交复用冻结结果，不重新执行桌面动作。
@@ -391,8 +339,8 @@ WinEvent 通知异步到达，这不是对任意句柄复用竞争的原子保�
 这些检查不保证应用内部内容原子不变；控件索引只对本次观察有效，不是可永久复用的对象。
 
 最小化或隐藏窗口明确不可观察；控件树无法读取时返回 `tree.error` 和截断事实。
-UIA 在无窗口的 MTA 线程执行。会话通过 `Interop.UIAutomationClient` 使用 `IUIAutomation2`，
-关闭 `AutoSetFocus`，批量读取观察属性。只为同进程、可用且具有可见边界的按钮和非密码编辑框
+Windows 驱动在 MTA 中使用 `IUIAutomation2`，关闭 `AutoSetFocus`。
+只为同进程、可用且具有可见边界的按钮和非密码编辑框
 检查 `InvokePattern` 和 `ValuePattern`。执行前重新检查窗口归属、控件状态与实际模式。
 两端对可读可写的非密码文本框只缓存原值摘要，提交前内容变化即拒绝覆盖。摘要与读回正文不进入 IPC。
 观察中有明确焦点控件时，按键前和文本分段间核对同一控件。焦点变化会停止本次输入，桌面活动继续。
@@ -414,15 +362,15 @@ Intel、Rosetta 下的 x64 Python 和低于 14.2 的系统明确返回 `unsuppor
 
 ```sh
 source venv/bin/activate
-python build.py cua --cua-version 0.1.0
+python build.py cua
 swift build --package-path tests/fixtures/cua_macos --scratch-path .cache/cua-macos-fixture --configuration release --disable-sandbox
 python -m pytest tests/infrastructure/sidecars/desktop/test_macos_native.py --cua-native -q -rs
 ```
 
-构建目录不可覆盖。同版本重新构建时，使用组件脚本
-`python sidecars/cua_macos/build.py --version 0.1.0 --output <新目录>`。
+构建目录不可覆盖。同版本重新构建时，在仓库根目录运行
+`python -m tools.desktop_macos --version 0.2.0 --output <新目录>`。
 根目录的 `build.py cua` 使用统一产物目录。测试默认使用
-`artifacts/runtimes/cua/macos-arm64/0.1.0/runtime/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`，
+`artifacts/runtimes/cua/macos-arm64/0.2.0/runtime/DesktopSidecar.app/Contents/MacOS/desktop-sidecar`，
 其他产物通过 `--cua-macos-executable <绝对路径>` 指定。未授权 GUI 测试会明确跳过；
 协议、父进程退出、输入租约、背压与真实 bundle 安装测试无需代替系统授权。
 GUI 验收只操作专用测试窗口，执行时停止手动输入。
@@ -432,7 +380,7 @@ bundle identity 固定为 `com.axionixlabs.desktop-sidecar`。默认 `--identity
 正式发布使用同一 Developer ID 团队、bundle identity 和 helper 入口：
 
 ```sh
-python build.py cua --cua-version 0.1.0 \
+python build.py cua --cua-version 0.2.0 \
   --identity 'Developer ID Application: <持有人> (<TEAMID>)' \
   --notary-profile '<现有钥匙串 profile>'
 ```

@@ -98,7 +98,7 @@ Windows 受限命令由内核执行超时终止，宿主等待同一请求的回
 
 执行 `python build.py runtimes` 在本机构建工具服务和 CUA。只更新一个组件时可以用 `python build.py helix` 或 `python build.py cua`。本机原始产物位于 `artifacts/runtimes/<组件>/<平台>/<版本>/`。工具服务版本来自 `sidecars/helix/utilities/const.py`，CUA 版本来自 `tools/runtime_release.py`，可传 `--cua-version` 指定。保留原始 ZIP 和 `artifact.json` 后，可以加 `--export-only` 重新验收和签发，无需重编。
 
-Windows x64 的正式桌面组件需要 .NET 10。macOS ARM64 需要 Xcode 和读取 Sky 仓库的权限，`SKY_DIST` 只覆盖脚本运行库。macOS 桌面包默认使用 ad-hoc 签名。需要公证时传入 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。Windows Swift 候选驱动的独立验收步骤见[原生桌面组件](desktop-sidecar.md#单独验收-windows-swift-候选驱动)。工具服务不打包 ADB、FFmpeg、FFprobe 或 k6，详见仓库内的 `sidecars/helix/compile.md`。
+两个平台的桌面组件都需要读取 Sky 仓库的权限。`SKY_DIST` 只覆盖脚本运行库。Windows x64 使用 Swift.org 工具链与运行库、Visual Studio C++ 生成工具和 Windows SDK，.NET 10 仅用于专用 GUI 测试窗口和像素采样。macOS ARM64 需要 Xcode，默认使用 ad-hoc 签名。需要公证时传入 `--identity 'Developer ID Application: <持有人> (<TEAMID>)' --notary-profile '<钥匙串配置>'`。构建与真机验收见[原生桌面组件](desktop-sidecar.md#构建与验证)。工具服务不打包 ADB、FFmpeg、FFprobe 或 k6，详见仓库内的 `sidecars/helix/compile.md`。
 
 #### R2 自动上传
 
