@@ -80,7 +80,7 @@ computer = true
 subagents = false
 ```
 
-`js_repl` 和 `computer` 默认开启，可独立设为 `false` 关闭。`subagents` 默认关闭。
+`js_repl` 和 `computer` 默认开启。桌面操作需要两项同时开启。`subagents` 默认关闭。
 配置键保留为 `features.js_repl`。工具列表显示 `cua_repl.js` 和 `cua_repl.js_reset`，
 模型接口使用 `cua_repl_js` 和 `cua_repl_js_reset`。
 
@@ -99,8 +99,7 @@ subagents = false
 
 本地 JS 执行使用 Sky 随包的 Node。宿主从应用根目录查找可信的 `zyra`（Windows 为
 `zyra.exe`）。若设置了 `ZYRA_BIN`，宿主只使用该绝对路径，不搜索系统 PATH。
-安装器缺失、为空、不可执行或指向符号链接时，客户端隐藏 JS 执行、重置及嵌套工具，独立的
-`computer` 开关仍然有效。配置好安装器后重启客户端即可重新检测。
+安装器缺失、为空、不可执行或指向符号链接时，客户端隐藏 JS 执行与重置入口，桌面 SDK 也不可用。配置好安装器后重启客户端即可重新检测。
 
 启动时不下载 Sky。首次执行会让 Zyra 先核验 Sky，必要时再尝试安装。
 已有运行库通过离线核验后可以直接使用。后台每天最多检查一次，更新在新进程生效。
@@ -112,12 +111,18 @@ subagents = false
 在 JS 中用 `nodeRepl.write(JSON.stringify(nodeRepl.capabilities))` 查看可用接口。
 `dynamicImport`、`hostTool`、`emitImage` 分别对应动态导入、调用宿主工具和输出图片。
 这些只读标记只说明接口是否存在。调用 `host.tool` 仍须通过本轮工具目录和审批检查。
+Shell、进程交互和图片读取由内核提供，脚本不能通过 `host.tool` 调用这些工具。
+
+在交互终端输入 `!git status` 可以直接运行命令。**仅输入你信任的命令**，这个入口以用户完整权限运行，
+不受模型命令的沙箱和审批策略限制。命令由内核在当前会话执行，结果未知时客户端不会自动重试。
 
 JavaScript 单元报错或超时时，工具会向模型返回错误码和有长度限制的首行说明。进程退出或协议异常时只返回错误码，避免传出宿主诊断信息。
 
-`computer` 注册原生桌面观察与输入工具。源码和安装版均在首次获准调用时按平台获取运行库；普通使用无需自行编译。只有开发或验证原生组件时才需要对应 SDK，详见[原生桌面 Sidecar](desktop-sidecar.md#在客户端中启用)。
+`computer` 控制脚本内的桌面 SDK。模型通过 `cua_repl_js` 调用 `computer.listWindows()` 等方法，
+每次操作都经过宿主授权。源码和安装版均在首次获准调用时按平台获取运行库，无需自行编译。
+详见[原生桌面 Sidecar](desktop-sidecar.md#在客户端中启用)。
 
-关闭 `js_repl` 会同时移除执行和重置工具。关闭 `subagents`
+关闭 `computer` 保留其他 JS 能力。关闭 `js_repl` 会同时关闭脚本执行、重置和桌面操作。关闭 `subagents`
 会禁止内核创建子线程。协作工具由内核注册，`[agents]` 的 `max_concurrent_threads_per_session`
 和 `max_depth` 分别限制并发及深度。Eidos 管理分支上下文。旧配置中的
 `default_fork_turns` 和 `max_fork_context_chars` 会触发停用提示，可直接删除。

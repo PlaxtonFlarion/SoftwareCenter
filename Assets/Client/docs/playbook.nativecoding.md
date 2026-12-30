@@ -22,7 +22,7 @@ shell 诊断 -> apply_patch 修改文件 -> 执行验证 -> 汇总结果
 
 ## 使用心智模型
 
-原生 coding 链路是“模型调用客户端暴露的受控工具，一步步完成编码任务”。
+原生 coding 链路是“模型调用内核提供的受控工具，一步步完成编码任务”。
 它默认可用，也可以与外接 MCP 和扩展工具协作，不依赖应用运行模式。
 
 ```text
@@ -41,21 +41,16 @@ shell 诊断 -> apply_patch 修改文件 -> 执行验证 -> 汇总结果
 
 ### 1. Shell 诊断
 
-命令工具分为三种，均使用当前工作区和权限设置：
+Eidos 按当前模型和运行环境提供命令工具。可用工具和参数以本轮内核声明为准。
 
-| 工具 | 适合场景 | 关键输入与结果 |
-| --- | --- | --- |
-| `shell_command` | 一条能够在超时内结束的诊断或测试命令 | 必填 `command`，可指定 `cwd`、`timeout_sec`；一次调用执行一条命令，没有 `items` 参数 |
-| `exec_command` | 长时间构建、持续输出或交互式程序 | 必填 `command`；尚未结束时返回命令 `session_id`，需要伪终端时设 `tty=true` |
-| `write_stdin` | 继续观察或控制已有命令 | 传原命令 `session_id`；`stdin` 为空时读取增量输出，非空时发送输入 |
+| 工具 | 用途 |
+| --- | --- |
+| `shell_command` | 执行单条命令并等待结果 |
+| `exec_command` | 启动命令，持续运行时返回进程会话标识 |
+| `write_stdin` | 向已有进程发送输入或轮询输出 |
 
-这些是代理工具名，不是需要在终端直接输入的 CLI 子命令。工具参数的完整声明位于 `agent/application/tools/coding_schemas.py`。
-
-`shell_command` 和 `exec_command` 的 `sandbox_permissions` 省略或为 `use_default` 时，
-沿用当前会话权限。Full Access 对应 `danger-full-access + never`，默认命令直接使用宿主执行环境。
-`justification` 是可选的审批说明，可以与默认权限一起提供；它不申请提权，也不传给进程执行器。
-是否需要审批仍由命令规则和当前审批策略决定；显式禁止规则和附加权限校验继续生效。
-JavaScript 的 `host.tool(...)` 嵌套命令遵循相同规则。
+内核负责命令规则、沙箱、提权和审批。客户端展示审批请求并回传决定。
+JS 的 `host.tool` 不提供命令入口。旧宿主规则目录中的命令规则不会自动迁移，请在内核规则目录核对所需策略。
 
 推荐搜索策略：
 

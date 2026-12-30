@@ -177,7 +177,7 @@ Server contract + protocol/schema + protocol/client
 ## 执行边界
 
 构建时不提供 `ZYRA_BIN` 也可以运行客户端。若运行时应用根目录和 `ZYRA_BIN` 均未提供
-可执行的 Zyra，客户端隐藏两个 JS 工具和嵌套依赖，`computer` 仍按自己的开关注册。
+可执行的 Zyra，客户端隐藏两个 JS 工具，脚本内的桌面 SDK 也随之停用。
 未安装 Sky 时可先验证注册行为和安装器边界，以下定向测试不启动真实 Sky。
 
 ```shell

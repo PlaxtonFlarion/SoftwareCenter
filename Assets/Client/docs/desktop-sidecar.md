@@ -1,6 +1,6 @@
 # 原生桌面 Sidecar
 
-Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口、观察界面、截图、操作原生控件和发送鼠标键盘输入。普通用户通过 `computer` 工具使用它。开发者可查阅下方的构建命令与私有进程协议。
+Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口、观察界面、截图、操作原生控件和发送鼠标键盘输入。模型通过 `cua_repl_js` 使用脚本内的 `computer` SDK。开发者可查阅下方的构建命令与私有进程协议。
 
 | 你要做什么 | 从哪里开始 |
 | --- | --- |
@@ -16,12 +16,11 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 客户端与 Aether 使用同一份 Sky 驱动，前者使用通用 v1 会话，后者的本机代理使用绑定目标的会话。
 客户端不加载驱动动态库，不持有系统控件，不在客户端绘制桌面指示层。
 
-两种平台均提供窗口枚举、界面观察、截图和输入。Windows 使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
+两种平台均提供窗口枚举、界面观察、截图和输入。Windows 使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit。客户端只向脚本提供 `computer` SDK，不注册同名工具。
 `computer` 与 `js_repl` 默认开启，仍按本次操作的权限规则审批。
 
 **四边泛光只用于 Computer Use。** 打开网址、使用浏览器工具或通过 Playwright 操作页面，
-都不会启动桌面泛光。通过 `computer` 操作浏览器的原生窗口仍属于桌面控制，
-在 JavaScript 中调用 `host.tool("computer", ...)` 时也遵循相同规则。
+都不会启动桌面泛光。通过 `computer` 操作浏览器的原生窗口仍属于桌面控制。
 
 有输入权限时，本轮第一次获准使用桌面后，各显示器四边出现蓝紫色泛光，
 主屏顶部的亮点两侧是向上扬起的掠翼，沿用玻璃燕子的质感，每侧主弧内还有一段较短的弧光。
@@ -31,8 +30,9 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 同一桌面上的控制会话与预览共用一把跨进程锁。已有活动时，另一个控制请求会收到 `desktop_busy`。
 原活动结束或进程退出后可重新发起请求。绑定单个窗口的只读采集可以并发进行。
 
-优先使用控件动作。macOS 的移动、点击、滚动和拖动发往已核验的前台窗口。燕子有自己的位置，
-用户移动系统鼠标不会改变燕子的路径。Windows 的坐标输入仍使用系统鼠标，移动时只画中空环。
+两端均优先使用控件动作，坐标操作发往已核验的前台窗口。燕子有自己的位置，
+用户移动系统鼠标不会改变燕子的路径。Windows 通过 UIA 和受支持的标准控件消息投递。
+无法定向的目标（例如跨窗拖动、部分自绘区域）会被拒绝，不自动改用系统鼠标。
 `move` 的 `duration_ms` 指定移动时间，设为 0 时直接投递终点。
 动作结束后燕子停在落点，后台操作只标记已核验的控件中心。此时系统光标靠近会触发翻转避让。
 两个热点相距不超过 14 个逻辑点或两侧都无法避让时显示中空环，移开后恢复燕子。
@@ -54,8 +54,8 @@ TUI 将相邻 `computer` 调用合并为一个两行区块：操作期间显示 
 调用间隙在同一位置提示正在核对结果；只有前方指示符播放动画，标题与正文不做扫色。
 人工审批期间指示符暂停。助手正文、其他工具或回合终态到来时，区块原位收束为
 `Used computer`，显示调用数量及失败、文本读回不一致或未确认的数量。该标题不表示应用中的任务目标已达成。
-默认摘要隐藏输入文本、窗口引用和控件树。直接调用时，模型还会收到包含窗口、观察引用、控件树
-或故障恢复建议的 `data` 和可选图片。客户端本地转录保留调用参数与结果摘要，不另存控件树和截图。
+脚本可读取窗口、观察引用、控件树和故障恢复建议，并通过 `host.emitImage` 输出图片。
+嵌套桌面事件只记录动作名和执行状态。外层脚本及其显式输出仍按 JS 调用记录，请避免打印敏感信息。
 恢复历史时同样合并为静态摘要。中断不把尚未收到结果的调用标为成功。
 
 ## 构建与验证
@@ -130,10 +130,10 @@ computer = true
 js_repl = true
 ```
 
-两个开关独立。`computer` 可直接调用，JS 用法需要启用 `js_repl` 并[配置本地运行时](cli-usage.md#本地工具)。关闭 `computer` 时不注册工具，
-不探测或启动原生进程。切换开关后重启客户端。可用查询：
+同时启用两个开关并[配置本地运行时](cli-usage.md#本地工具)。关闭 `js_repl` 或 JS 无法启动时，
+桌面能力也不可用。关闭 `computer` 可单独停用桌面，不影响其他脚本。切换开关后重启客户端。可用下面的请求验证。
 
-> 使用 computer 枚举窗口，找到我指定的计算器窗口，读取控件树并展示截图，然后停止。
+> 通过 cua_repl_js 使用 computer.listWindows() 枚举窗口，找到我指定的计算器窗口，读取控件树并展示截图，然后停止。
 
 观察和输入都使用本地桌面审批，绑定当前会话、轮次和调用 ID。审批卡展示动作和参数，仅支持本次
 批准、拒绝或取消；拒绝不会启动原生进程。`workspace-write` 和启用功能本身不授予桌面权限。
@@ -145,21 +145,32 @@ js_repl = true
 先枚举并读取结果，再选择真实窗口引用：
 
 ```javascript
-var desktopWindows = await host.tool("computer", {action: "list_windows"});
-console.log(desktopWindows.data);
+var desktopWindows = await computer.listWindows();
+nodeRepl.write(desktopWindows);
 ```
 
-确认目标后用刚取得的引用观察。下例中的 `实际窗口引用` 必须替换为枚举结果：
+确认目标后用刚取得的 `desktopWindows[i].ref` 绑定窗口。后续调用可用 `computer.current()` 取得该目标。下例中的 `实际窗口引用` 必须替换为枚举结果：
 
 ```javascript
-var desktopObservation = await host.tool("computer", {
-  action: "observe", window: "实际窗口引用", screenshot: true
-});
-console.log(desktopObservation.data);
-await host.emitImage(desktopObservation);
+var target = computer.window("实际窗口引用");
+var view = await target.observe({screenshot:true});
+var controls = view.nodes.filter(node => node.actions.length > 0);
+console.log(controls.map(({index, role, name, actions, focused}) => ({index, role, name, actions, focused})));
+await host.emitImage(view.result);
 ```
 
-所有本地工具的结构化元数据始终从 `result.data` 读取，与是否有图片无关。
+桌面能力与 JS 均可用时，客户端向内核登记 `computer-use` 技能目录。技能按需提供列窗、观察、操作和核验步骤，仍受用户技能设置约束。只有脚本内的 `computer` SDK 能请求桌面操作。每步都经宿主审批，切换轮次后旧方法失效。
+`view.subtree(root, offset, limit)` 和 `await view.find(role, name, {focused: true})` 只读本次观察。
+示例只列出本次可直接操作的控件。SDK 在 `view.nodes[].actions` 中列出可用方法，将底层的 `invoke` 和 `set_value` 分别映射为 `click` 和 `fill`。
+`var button = await view.getByRole("button", {name:"保存"})` 要求按钮唯一，确认 `button.actions.includes("click")` 后才能调用 `await button.click()`。两端按钮的 `role` 均为 `button`。`view.click(x,y)` 使用本次截图的像素坐标。
+`delivery` 只表明投递情况。用 `await target.verify({text:"完成"})` 检查当前状态，`effect` 不证明状态变化由此前输入引起。
+`await target.waitFor({text:"完成"}, 3)` 仅接受声明式条件，
+最多观察 8 次，返回匹配的观察。每次输入都会消耗观察，拒绝或结果未知时也不重放。
+执行下一次输入前，先通过 `target.observe()` 获取新观察。遇到用户中断时立即停止。
+
+### SDK 与宿主的内部通信
+
+以下字段用于调试 Sky 和宿主之间的通信。脚本使用上方 SDK 即可。内部回调的结构化元数据从 `result.data` 读取。SDK 的 `view.result` 仅供输出截图，输入返回投递和核验结果。
 `host.tool` 成功返回的对象没有顶层 `ok`，工具失败会抛异常；不要用 `result.ok` 判断成败。
 坐标以截图左上角为原点，必须满足 `0 <= x < image.width`、`0 <= y < image.height`；
 `bounds.x/y` 是窗口在屏幕上的位置，不应叠加到传入的截图坐标。
@@ -171,12 +182,6 @@ JS 交互脚本优先用 `var` 保存结果，避免重复声明 `const/let`；�
 
 先看窗口的 `foreground` 和控件的 `focused`，再按 `tree.nodes[].actions` 选择动作。
 数组为空表示该控件没有可直接调用的操作。仅凭控件名称或角色不能推断支持情况。
-先核对目标和操作意图。下面的示例仅列出本次可直接操作的控件。
-
-```javascript
-var controls = desktopObservation.data.tree.nodes.filter(node => node.actions.length > 0);
-console.log(controls.map(({index, role, name, actions, focused}) => ({index, role, name, actions, focused})));
-```
 
 | 动作 | 参数 | 行为 |
 |---|---|---|
@@ -220,7 +225,7 @@ console.log(controls.map(({index, role, name, actions, focused}) => ({index, rol
 Windows 在系统交互会话内使用命名互斥锁，跨进程冲突明确返回 `desktop_busy`，不隐式排队重试。
 释放守护进程拥有该锁和有界按下记录，私有管道断开时先释放按键，再放开锁。
 
-每轮的直接和 JS 嵌套调用共用同一桌面活动及指针反馈，互斥锁与按下状态按单次输入释放。
+每轮的桌面 SDK 和底层 `host.tool` 调用共用同一桌面活动及指针反馈，互斥锁与按下状态按单次输入释放。
 完成、失败或取消时，工具排空后关闭活动、移除退出监听并作废观察；正常收尾保留
 原生进程和窗口引用。下一轮输入必须重新观察。活动收尾失败会回收原生进程。
 
@@ -263,15 +268,18 @@ python -m tests.manual.cua_visual_acceptance --directory .cache/cua-visual-accep
 ```
 
 证据目录必须不存在；先构建原生测试夹具。该脚本通过操作系统 PTY 启动实际 `main.py`，使用
-当前模型配置和独立运行状态，由模型调用 `computer` 完成移动、点击及中文输入。采样器只读
+当前模型配置和独立运行状态，由模型通过 `cua_repl_js` 完成移动、点击及中文输入。采样器只读
 专用窗口的计数、文字和覆盖层状态。通过条件包括 12 次成功移动、无工具失败、计数和中文输入
 正确、各屏泛光与指针窗口在控制期间保持同一组句柄、轮次结束收起覆盖层且进程退出后窗口全部销毁。
 采样记录不等于显示器呈现帧率，主观流畅度仍需现场观察。
 
 ## 私有 IPC v1
 
-每个进程对应一个桌面会话，使用 UTF-8 JSONL。Windows 使用 `--parent-pid <pid>`，
-macOS 使用 `--window-pointer --parent-pid <pid>`。旧驱动不支持此选项时须更新 CUA，禁止回退到全局点击。
+动作字段、参数上限、坐标单位和异常帧样本由固定版本驱动的 `drivers/computer/contract.py` 生成。更新驱动时在仓库根目录运行 `python <驱动源码目录>/contract.py python . --write`。打包时强制核对生成内容，运行三种会话的隔离探针。宿主仍须逐次核验授权和观察引用。
+
+每个进程对应一个桌面会话，使用 UTF-8 JSONL。Windows 和 macOS 均使用
+`--window-pointer --parent-pid <pid>`。旧驱动不支持此选项时须更新 CUA，禁止回退到全局点击。
+仅原生测试中需要真实鼠标的用例会单独启动允许物理投递的会话。
 stdin EOF 正常退出，半帧 EOF 或超限请求非正常退出；父进程退出后原生进程结束。
 stdout 只写协议，stderr 用于有界诊断。
 
@@ -293,7 +301,8 @@ stdout 只写协议，stderr 用于有界诊断。
 | `end_activity` | `{}` | `{stopped: boolean}`，报告收束前活动是否因 Esc 接管或输入中断而锁停，未启动时返回 false |
 
 握手结果必须声明 `activityScope="turn"`、三个观察操作和 `end_activity`，
-`inputSupported=true` 必须同时声明 `activate/input` 和 `controlActions=["invoke","set_value"]`。
+`inputSupported=true` 必须同时声明 `activate/input`。通常 `controlActions=["invoke","set_value"]`。
+Windows 未能初始化 UIA 时可声明空数组，此时拒绝控件操作，保留已声明的物理输入。禁止自动回退或重放。
 无输入权限时 `controlActions` 与每个节点的 `actions` 均为空数组。控件操作使用
 `{kind:"invoke",target:{element:index}}` 或 `{kind:"set_value",target:{element:index},text}`。
 握手与收束不启动活动，
@@ -377,7 +386,7 @@ Swift 原生实现位于 Sky 的 `drivers/computer`，最低 macOS 14.2，仅支
 `SkyComputer-source.zip` 放入 `DesktopSidecar.app/Contents/Resources/`。
 构建基线为 Xcode 26.3 / Swift 6.2.4；运行成品使用系统框架，不需要 Swift 或 .NET SDK。
 Intel、Rosetta 下的 x64 Python 和低于 14.2 的系统明确返回 `unsupported_platform`。
-单一 `computer` 工具、审批、JS 嵌套调用和 Harness 会话生命周期保持共用。
+两个平台共用脚本内的 `computer` SDK、审批流程和 Harness 会话生命周期。
 
 在仓库根目录构建开发包与测试夹具：
 
