@@ -27,9 +27,9 @@
 
 ## 统一客户端发布
 
-在两个平台使用同一提交和 `metadata/const.py` 中相同的 `APP_VERSION`。同级目录保留 `../Eidos`、`../Sky`、`../Zyra`。准备 Git、Node.js 24.22 以上的 24.x、npm、Rust 工具链及本机编译工具。Windows 还需能运行 `ISCC.exe` 的 Inno Setup，macOS 使用系统磁盘工具，安装了 `create-dmg` 时会采用定制背景。
+在两个平台使用同一提交和 `metadata/const.py` 中相同的 `APP_VERSION`。同级目录保留 `../Eidos`、`../Zyra`。准备 Git、Node.js 24.22 以上的 24.x、npm、Rust 工具链及本机编译工具。Windows 还需能运行 `ISCC.exe` 的 Inno Setup，macOS 使用系统磁盘工具，安装了 `create-dmg` 时会采用定制背景。
 
-运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译，安装配套 SDK。Sky 按锁文件安装依赖并构建和测试。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。
+运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译，安装配套 SDK。构建在临时目录检出 `tools/client_release.py` 中 `SKY_REVISION` 指定的 Sky 提交，核对提交与工作区后按锁文件安装依赖、构建并测试。维护者需要对 Sky 仓库有读取权限。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。`SKY_DIST` 跳过源码检出和构建，制包前仍核验对应平台的清单和工作进程摘要。
 
 构建脚本自动编译 Zyra，将下载地址、公钥、最低序号和发行基线编入安装器。安装器与客户端主程序同目录，随系统安装包和 npm 平台包一起分发。维护者不需要单独编译、上传或发布 Zyra。macOS 客户端使用本地临时签名，不包含 Developer ID 签名或公证。
 
