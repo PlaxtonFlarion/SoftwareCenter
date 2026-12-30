@@ -12,7 +12,9 @@ Sidecar 是由客户端启动和关闭的独立桌面进程，用来枚举窗口
 
 桌面观察端口由 `agent/ports/desktop.py` 定义，进程传输由
 `infrastructure/sidecars/desktop/` 实现。Windows 和 macOS 均使用 Sky 的独立 Swift 进程。
-两种平台均提供窗口枚举、界面观察、截图和输入；Windows 的观察与截图分别使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit，具体差异见文末平台章节。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
+客户端验证随包文件，通过私有标准输入输出与 `desktop-sidecar --parent-pid <客户端 PID>` 通信。与 Aether 使用同一份 Sky 驱动，Pika 使用通用 v1 会话，Aether 的本机代理使用绑定目标的会话。Pika 不加载驱动动态库，不持有系统控件，不在客户端绘制桌面指示层。
+
+两种平台均提供窗口枚举、界面观察、截图和输入。Windows 使用 UI Automation 和 Windows.Graphics.Capture，macOS 使用系统辅助功能与 ScreenCaptureKit。客户端通过单一 `computer` 工具调用，JS 使用现有 REPL 嵌套调用。
 `computer` 与 `js_repl` 默认开启，仍按本次操作的权限规则审批。
 
 **四边泛光只用于 Computer Use。** 打开网址、使用浏览器工具或通过 Playwright 操作页面，
