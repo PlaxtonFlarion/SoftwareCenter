@@ -156,6 +156,10 @@ CLI / TUI / stdio MCP / Subscription
 <a id="external-mcp"></a>
 ## ⭐️ 外接 MCP
 
+可选的 [Perf Engine 与 Cloud Sandbox](docs/agent-mode.md#云工具) 由 Eidos 直连。
+需要让其他客户端给本机下发任务时，使用 [`pika agent listen`](docs/agent-mode.md)。
+两个入口默认关闭，可以单独开启。
+
 外部 MCP 可以通过 `pika mcp add` 管理，也可以写入 `~/.pika/config.toml`：
 
 ```toml

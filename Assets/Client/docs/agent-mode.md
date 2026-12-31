@@ -1,23 +1,55 @@
 # 订阅模式
 
-> 当前客户端仅启用本地执行，未启用远端订阅。`pika agent listen` 和 `/listen start` 不会建立连接。
-> 本文保留原有协议的集成说明。运行本地任务请参阅[本地执行](../README.md#本地执行)。
+远程任务在本机 Eidos 执行。用 `pika agent listen` 或 `/listen start` 接收任务，
+在 `/mailbox` 中选择 **Run**。自动执行默认关闭。[本地执行](../README.md#本地执行)
+和[云工具](#云工具)都可以在未启动订阅的情况下使用。
 
 ## 部署配置
 
-客户端和服务端必须一起切换到 `runtime.v1`。停止旧订阅后重新建立连接，不重放旧协议消息。
-将 `RUNTIME_SERVICE_DOMAIN` 指向部署的 HTTPS 服务源，用独立配置注入以下两种凭据。
+准备好本地 Eidos 和可用的模型。监听器只接受本地内核，设置了 `EIDOS_SERVER_URL` 时请先取消。
+模型地址、模型密钥和推理配置留在客户端，订阅握手只发送设备与版本信息。
+在 `/preferences` 的 **Service** 中设置部署的 HTTPS 服务源，默认使用 `https://api.appserverx.com`。
+部署环境变量 `RUNTIME_SERVICE_DOMAIN` 优先于用户配置 `service.domain`。订阅与云工具使用同一服务源。
+服务源不能带路径、用户名、查询参数或片段。仅本机回环地址支持 HTTP。
+网页入口及 WebSocket 必须与服务源的主机和端口一致。
 
 | 客户端环境变量 | AppServer 配置 | 用途 |
 | --- | --- | --- |
-| `RUNTIME_SERVICE_SECRET` | `SHARED_SECRET` | 运行时请求签名 |
-| `AGENT_CLIENT_TOKEN` | `AGENT_CLIENT_SECRET` | 订阅会话开通与恢复 |
+| `AGENT_CLIENT_TOKEN` | `AGENT_CLIENT_SECRET` | 订阅会话开通与恢复，监听时必需 |
+| `RUNTIME_SERVICE_SECRET` | `SHARED_SECRET` | 仅启用请求签名的部署需要 |
 
 客户端缺少对应凭据时会停止该类请求。不要将管理员令牌、长期密钥或媒体票据写入客户端分发包。
 本地运行记录首次打开时会在事务内按已保存请求重建会话与审查索引。请求无效时整个事务回滚。
 此操作仅处理本地数据库，不升级旧会话或旧事件。
 
-订阅模式让客户端在保持普通终端对话的同时，接收远端服务下发的任务。任务先进入当前进程的临时收件箱；默认不会自动执行，需要在 `/mailbox` 中选择 Run，或显式开启 Auto-run。
+## 云工具
+
+本地配置页 **Tools** 下的 **Perf Engine** 和 **Sandbox Cloud** 默认关闭，按需勾选并保存。
+也可编辑用户配置 `~/.pika/config.toml`，项目配置不能开启这两个开关。
+
+```toml
+[hosted_tools.groups]
+perf_engine = true
+sandbox_cloud = true
+```
+
+1. 通过 `/web connect` 取得设备主密钥，用它作为 Bearer 凭据调用 `POST /v1/agent/keys`。
+   例如传入 `{"caller_tag":"pika-cloud","scopes":["cloud.perf","cloud.sandbox"],"expire_sec":86400}`。
+   只申请所需组，不混入 `tasks.*` 权限。
+2. 仅把响应的 `key_id` 提供给运营方。运营方须单独授权压测项目和模板、沙箱及联网范围。
+   未开通时 `/mcp` 返回 403。撤销时由设备持有者调用 `DELETE /v1/agent/keys/{key_id}`。
+3. 将返回的 `token` 通过环境变量 `PIKA_CLOUD_TOKEN` 注入启动客户端的进程。
+   设备主密钥、订阅凭据和模型密钥均不能代替云工具子密钥。不要把令牌写入 TOML 或链接。
+4. 启动客户端，在 `/mcp` 检查 `cloud` 服务。启用工具组时请勿手动注册同名服务。
+   Eidos 通过 Streamable HTTP 直连该服务源的 `/mcp`，无需保持监听。
+
+| 开关 | 可见工具 |
+| --- | --- |
+| Perf Engine | `perf_cloud_start`、`perf_cloud_status`、`perf_cloud_result`、`perf_cloud_cancel` |
+| Sandbox Cloud | `sandbox_cloud_start`、`sandbox_cloud_status`、`sandbox_cloud_terminate` |
+
+创建、取消和终止操作配置为请求审批。创建时使用唯一的 `request_id`，
+遇到网络超时要用原标识和原参数重试，以免重复启动资源。
 
 ## 先判断是不是这页的范围
 
@@ -154,12 +186,12 @@ task.received
 ## 任务下发
 订阅链路只接收和保存服务端任务，不在 WebSocket handler 中直接启动模型轮次。
 
-任务通过非空 `message` 下发，并和可选的意图摘要、metadata 一起保存在内存中。
+任务正文、附件和可选的意图摘要、metadata 一起保存在内存中。
 默认不会因为收到消息或执行 `/listen` 命令自动运行任务。用户可以从 `/mailbox`
 手动 Run，或在该菜单中启用 Auto-run。
 
 关键约束：
-- `message` 必须是非空字符串
+- 正文和有效附件至少有一项。图片使用内联 `data_url`，文本附件使用 `text`，不自动下载远端 URL
 - 意图摘要可以为空
 - 本地会先完成内存入箱，再发送 `task.received`，避免确认后未能保存消息
 - `task.received.payload.disposition` 为 `queued` 或 `auto_run`；前者让调用方立即得到已入箱结果，后者让调用方继续等待任务启动和报告链接
@@ -167,6 +199,16 @@ task.received
 - Auto-run 只在当前 TUI 会话有效，不写入配置；退出后恢复为关闭
 - Auto-run 只在监听器 ready 时工作，并通过 TUI 主循环一次执行一条，不在 WS 回调中并发模型轮次
 - 已运行或删除的消息会从进程内收件箱释放，不保留本地历史副本
+
+### 本地执行与回执
+
+执行时复用本地轮次、权限和审批。每个 `call_id` 绑定一次提交。
+客户端先发送 `task.started`，再以 `task.event` 回传正文增量和工具步骤。
+进度按任务从 1 连续编号，工具步骤只携带工具名称和步骤 ID，省略参数、执行输出和思考内容。
+成功时 `task.completed.payload.result` 携带完整答复，UTF-8 上限为 4 MiB。
+
+服务端用 `task.control` 转发取消、审批和追加请求。追加内容只有在内核记录后才以
+`task.input` 确认为 `committed`。明确拒收可重试，状态不明时返回 `uncertain`，不会自动再次提交。
 
 ## 恢复与重连
 监听器会处理网络断开，并尝试恢复同一个订阅会话。订阅连接恢复与模型任务恢复是两件事：恢复连接不会把“已收到任务”变成“任务已完成”。
@@ -198,7 +240,8 @@ Listener 停止，避免后台长链路遗留到进程退出之后。
 2. 再次调用 `/v1/agents/open`
 3. 打开一个全新的订阅会话
 
-这就是文档里常说的 `resume or reopen`。
+同一进程恢复原会话后，客户端按原顺序补发未获 ACK 的进度与终态，复用原消息 ID。
+若改为新会话，清除旧会话的待处理消息与未确认回执，防止串入新会话。
 
 握手令牌只在发起一次连接时使用，客户端在握手开始时移除缓存引用。服务端在升级连接前
 以 HTTP 401 拒绝过期或无效令牌，客户端随后先恢复会话，不循环重试该令牌。

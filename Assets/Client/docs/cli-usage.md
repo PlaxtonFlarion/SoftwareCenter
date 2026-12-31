@@ -37,7 +37,7 @@ pika [OPTIONS] <COMMAND> [ARGS]
 | `pika resume` | 恢复已有交互会话 |
 | `pika archive` | 按会话 ID 或标题归档会话 |
 | `pika unarchive` | 按会话 ID 或标题恢复归档会话 |
-| `pika agent listen` | 保留的订阅入口，本地执行模式下不可用 |
+| `pika agent listen` | 打开终端并[接收远程任务](agent-mode.md)，在 `/mailbox` 选择 Run 后由本地 Eidos 执行 |
 | `pika upgrade` | 运行组件升级命令组（当前子命令为 `helix`） |
 | `pika upgrade helix` | 下载或更新工具服务运行组件 |
 | `pika doctor` | 只读诊断本地运行环境 |

@@ -214,9 +214,19 @@ python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test
 - Chat Completions 推理强度和补丁审批中断需要包含 Eidos `bfe4a40e` 修复的交付包。请核对清单中的 `revision`，同一版本号可能对应不同构建。运行 `test_chat_effort_changes_after_interrupting_patch_approval` 可验证请求中的强度变化、文件终态与中断顺序，以及下一轮能否继续。
 - Chat Completions 工具调用后的推理字段回传需要包含 Eidos `5eec626b` 修复的内核。运行 `test_chat_continues_after_parallel_commands_with_private_reasoning` 可验证同一条回复的正文、推理字段与并行工具调用一起回传，且推理正文不进入转录。
 - `exec`、交互会话与 stdio MCP 通过 EidosClient 提交轮次。普通执行和只读审查都不要求订阅服务。
-- 本地执行模式不启用云端订阅，`agent listen` 在初始化终端和订阅连接前返回提示。
+- `agent listen` 与 `/listen start` 显式开启订阅。远程任务与本机对话复用本地 Eidos、审批与中断入口。
 - 本地工具服务是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
 - 工具过滤策略保留独立过滤模式，调用来源确定前不得复用为应用运行模式
+
+订阅联调默认跳过。先启动隔离的 AppServer，仅使用回环地址，在当前进程环境中注入
+`AGENT_CLIENT_TOKEN`，按部署需要提供 `RUNTIME_SERVICE_SECRET`。将下方端口替换为实际端口。
+
+```shell
+RUNTIME_SERVICE_DOMAIN=http://127.0.0.1:8000 PIKA_TEST_SUBSCRIPTION=1 python -m pytest -q tests/integration/test_subscription_kernel.py
+```
+
+测试使用真实 HTTP 和 WebSocket、临时设备和短期任务密钥，模拟本机 Eidos 的 RPC 响应。
+覆盖重复提交、多轮、追加、审批、工具事件、取消和断线恢复。真实内核与云资源需另行验收。
 
 维护要求：
 - 如果改了工具过滤逻辑，必须同步更新对应策略测试和工具说明
