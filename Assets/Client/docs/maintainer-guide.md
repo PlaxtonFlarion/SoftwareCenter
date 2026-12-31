@@ -183,9 +183,9 @@ Server contract + protocol/schema + protocol/client
 验证启动声明、开关、安装校验和同名冲突。设置 `SKY_TEST_ROOT` 为本机 Sky 构建的
 `dist/cua_node` 绝对路径可用真实 MCP 服务验证握手、表单、同轮变量复用和迟到请求拒绝。
 该用例使用模拟内核元数据。正式交付必须由 Zyra 验签，确认 `zyra verify sky --client pika`
-通过且清单含 `standalone_mcp`，并在交互终端验证授权与拒绝。
+通过且清单含 `sky_mcp.profiles.standalone` 和 `sky_mcp.profiles.scoped`，并在交互终端验证授权与拒绝。
 
-若旧清单缺少 `standalone_mcp`，先运行 `zyra check sky --client pika`，比较当前和最新的
+若旧清单缺少 `sky_mcp`，先运行 `zyra check sky --client pika`，比较当前和最新的
 `manifestSha256`。同一版本号可对应不同构建。固定清单的安装器若只授权旧构建，需要用配套的
 Sky 归档和新版清单重新构建 Zyra。只更新 Sky 源码不会切换已安装的运行库。
 从源码制包会同时运行工作进程和独立 MCP 测试。切换前客户端会核验候选版本的入口、工作进程和协议。
