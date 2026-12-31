@@ -21,7 +21,7 @@ pagefind: false
     <a href="/generated/playbook.api/"><span>接口与协议<small>请求、提取与结果断言</small></span><span aria-hidden="true">→</span></a>
     <a href="/generated/playbook.device/"><span>设备操作<small>设备连接与动作执行</small></span><span aria-hidden="true">→</span></a>
     <a href="/generated/playbook.media/"><span>视频与音频<small>抽帧、转码与媒体处理</small></span><span aria-hidden="true">→</span></a>
-    <a href="/generated/agent-mode/"><span>远端任务订阅<small>持续监听与会话恢复</small></span><span aria-hidden="true">→</span></a>
+    <a href="/generated/cloud/"><span>MCP 云工具<small>云端压测和云沙箱</small></span><span aria-hidden="true">→</span></a>
   </div>
 </div>
 

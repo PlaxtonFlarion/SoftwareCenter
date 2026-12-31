@@ -8,7 +8,7 @@
 
 ## 先判断是不是这页的范围
 
-本页面向持续对话、交互审批和会话管理。脚本或单次任务见[命令行参考](cli-usage.md#单次执行)；接收远端任务见[订阅模式](agent-mode.md)。
+本页面向持续对话、交互审批和会话管理。脚本或单次任务见[命令行参考](cli-usage.md#单次执行)。
 
 ## 怎么读这页
 
@@ -194,10 +194,6 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/hooks`：查看、信任和启停生命周期 Hooks
 - `/review [instructions]`：审查当前 Git 工作区、相对基础分支的改动或指定提交
 - `/agent`：查看和管理当前会话的子 Agent 线程
-- `/listen [start|stop|status]`：管理远端请求监听器；省略动作时打开操作菜单
-- `/mailbox`：查看远端请求摘要，运行、删除、展开消息或切换当前会话的 Auto-run
-- `/web`：打开当前订阅服务提供的网页对话页面；需要先启动监听取得入口
-- `/web connect`：打开本机连接中心，查看连接状态并复制设备 API Key
 - `/diff`：查看当前 Git 工作区差异（包含未跟踪且未被忽略的文件）
 - `/copy`：从最近一次助手回复中选择整体、围栏代码或引用并复制
 - `/export [path]`：把完整本地会话记录导出为 Markdown；省略路径时选择复制到剪贴板或编辑文件名，已存在文件不会被覆盖
@@ -214,9 +210,6 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/skills`：打开 Skills 列表，可查看并启用或禁用当前可用 Skill
 - `/shutdown`：退出前台并停止本地运行时
 - `/quit`、`/q`、`/exit`、`quit`、`exit`：安全退出
-
-`/listen start` 最多等待 30 秒进入 ready；超时会停止本次监听并输出失败状态。
-断线期间 Listener 会清除 ready，Mailbox Auto-run 会等待新连接重新 ready 后再继续。
 
 原生 coding 专项用法见 [原生 coding 链路](playbook.nativecoding.md)。
 
@@ -315,13 +308,6 @@ Eidos，未填写的参数沿用内核的模型配置与默认规则。Eidos 根
 - 选定目标后，客户端冻结 Git 目标和工作区快照并持久化审查请求。校验失败时不会启动审查。
 - 审查由本地 Eidos 在只读模式下执行，禁止提权，不注册宿主动态工具。审查期间的普通输入留给下一轮。
 - 恢复时先核对原请求的执行回执。已提交但结果未知的审查不会自动重发。
-
-## `/listen` 与 `/mailbox`
-- `/listen`：打开监听器菜单；`/listen start` 启动并等待 ready，`/listen stop` 停止传输，
-  `/listen status` 只显示连接状态和待处理消息数。
-- `/listen start` 最多等待 30 秒进入 ready；超时会停止本次监听并输出失败状态。
-- `/mailbox`：打开远端请求收件箱。每条消息可选择立即运行、删除或查看详情；摘要菜单还可以切换当前会话的 Auto-run。
-- 断线期间 Listener 会清除 ready，Mailbox Auto-run 会等待新连接重新 ready 后再继续。
 
 ## `/copy`
 - `/copy`：打开复制选择器；第一项为整体回复，其后按源码顺序列出围栏代码和顶层引用

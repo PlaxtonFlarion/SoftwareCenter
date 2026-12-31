@@ -15,7 +15,6 @@ description: 按目标查找命令，区分终端入口、对话内操作与任�
 | `pika exec "任务"` | 执行单次任务 |
 | `pika resume` | 恢复已有会话 |
 | `pika doctor` | 只读检查本地环境 |
-| `pika agent listen` | 监听远端任务 |
 | `pika mcp-server` | 启动 stdio MCP 服务 |
 | `pika --help` | 查看命令帮助 |
 

@@ -92,9 +92,8 @@ Fabric 提供可选的云端计算能力，例如 Sandbox、模型、Embedding�
 
 ### AppServer
 
-AppServer 提供可选的[远程任务订阅](agent-mode.md)和[云工具 MCP](agent-mode.md#云工具)。
-本地 Eidos 统一执行终端与订阅任务，并按用户授权直连 Perf Engine 和 Cloud Sandbox。
-两条链路使用独立凭据，可单独启用。Zyra 按公开签名清单管理组件下载和更新。
+AppServer 提供可选的[云工具 MCP](cloud.md)，本地 Eidos 可直接连接 Perf Engine 和 Cloud Sandbox。
+Zyra 按公开签名清单管理组件下载和更新。
 
 ## 典型场景
 

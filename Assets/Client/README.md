@@ -114,7 +114,7 @@ base_url = "http://127.0.0.1:11434/v1"
 ## ⭐️ 工具来源
 
 ```text
-CLI / TUI / stdio MCP / Subscription
+CLI / TUI / stdio MCP
                  |
              Agent Runtime
                  |
@@ -156,9 +156,7 @@ CLI / TUI / stdio MCP / Subscription
 <a id="external-mcp"></a>
 ## ⭐️ 外接 MCP
 
-可选的 [Perf Engine 与 Cloud Sandbox](docs/agent-mode.md#云工具) 由 Eidos 直连。
-需要让其他客户端给本机下发任务时，使用 [`pika agent listen`](docs/agent-mode.md)。
-两个入口默认关闭，可以单独开启。
+可选的 [Perf Engine 与 Cloud Sandbox](docs/cloud.md#云工具) 由 Eidos 直连，默认关闭。
 
 外部 MCP 可以通过 `pika mcp add` 管理，也可以写入 `~/.pika/config.toml`：
 
@@ -217,7 +215,7 @@ main.py
 - `agent` 持有应用用例、执行编排、端口和持久事实
 - `protocol` 持有独立的线上协议 schema 与 client
 - `infrastructure` 实现配置、平台、MCP、持久化和可选服务
-- `frontends` 负责 CLI、TUI、stdio MCP、Subscription 和终端展示
+- `frontends` 负责 CLI、TUI、stdio MCP 和终端展示
 
 架构文档按以下顺序阅读：
 

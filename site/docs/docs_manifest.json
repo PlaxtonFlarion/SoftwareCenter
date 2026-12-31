@@ -148,12 +148,12 @@
       "summary": "配置随机扰动任务，理解执行参数、停止条件与返回结果。"
     },
     {
-      "source": "docs/agent-mode.md",
-      "target": "agent-mode.md",
+      "source": "docs/cloud.md",
+      "target": "cloud.md",
       "section": "使用指南",
-      "label": "订阅模式",
+      "label": "MCP 云工具",
       "category": "入门与入口",
-      "summary": "使用 agent listen 持续接收远端任务，管理连接、会话与中断后的恢复。"
+      "summary": "为本地会话接入云端压测和云沙箱。"
     },
     {
       "source": "docs/playbook.media.md",

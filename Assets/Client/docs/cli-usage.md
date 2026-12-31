@@ -37,7 +37,6 @@ pika [OPTIONS] <COMMAND> [ARGS]
 | `pika resume` | 恢复已有交互会话 |
 | `pika archive` | 按会话 ID 或标题归档会话 |
 | `pika unarchive` | 按会话 ID 或标题恢复归档会话 |
-| `pika agent listen` | 打开终端并[接收远程任务](agent-mode.md)，在 `/mailbox` 选择 Run 后由本地 Eidos 执行 |
 | `pika upgrade` | 运行组件升级命令组（当前子命令为 `helix`） |
 | `pika upgrade helix` | 下载或更新工具服务运行组件 |
 | `pika doctor` | 只读诊断本地运行环境 |
@@ -61,7 +60,7 @@ pika exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort=
 |------|------|
 | `-c, --config <key=value>` | 按点路径临时覆盖配置；值优先按 TOML 解析，可重复传入 |
 | `-p, --profile <PROFILE>` | 在基础配置之上叠加 `~/.pika/<name>.config.toml` |
-| `-C, --cd <DIR>` | 为交互、resume、exec 或 agent listen 指定本次工作目录；目录必须存在 |
+| `-C, --cd <DIR>` | 为交互、resume 或 exec 指定本次本地工作目录，目录必须存在 |
 | `-s, --sandbox <MODE>` | 选择 `read-only`、`workspace-write` 或 `danger-full-access` |
 | `-a, --ask-for-approval <POLICY>` | 选择 `untrusted`、`on-request` 或 `never` |
 | `-V, --version` | 输出版本号 |

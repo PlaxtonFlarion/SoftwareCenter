@@ -15,7 +15,7 @@ CLI、TUI 和 stdio MCP 的正式入口只装配 Eidos。进程组合根提供�
 本文是客户端的架构权威，只定义客户端内部职责、包边界、依赖方向、状态所有权、
 生命周期和稳定不变量。需求、修复和重构必须先符合本文，再进入实现。
 
-本地执行、续聊、分支和压缩由 Eidos 提供。AppServer 负责可选订阅与云工具 MCP，Zyra 管理运行库分发，
+本地执行、续聊、分支和压缩由 Eidos 提供。AppServer 提供可选的云工具 MCP，Zyra 管理运行库分发，
 本地任务不依赖远端执行服务。跨系统接口以对应服务的正式契约为准。
 普通对话通过线程开发者指令声明产品身份和默认的简洁表达风格，保留本地自定义指令与本轮上下文。
 基础工程规范由 Eidos 提供，复用连接时不重复注入。
@@ -58,8 +58,8 @@ main.py
 | `main.py`         | 稳定进程入口和具体工厂选择                   | 领域规则、前端状态、隐式服务定位  |
 | `composition.py`  | 组装应用宿主、运行资源和公开能力             | 业务分支、协议解析、UI 逻辑       |
 | `agent/`          | 本地代理的领域、用例、编排、端口和持久事实   | 具体 UI、配置路径、HTTP 实现      |
-| `protocol/`       | 宿主共享数据、可选服务和订阅协议             | 本地运行生命周期、UI 和配置策略   |
-| `frontends/`      | CLI、TUI、stdio MCP、Subscription 和终端适配 | Run/Effect 权威状态、具体能力组装 |
+| `protocol/`       | 宿主共享数据、可选服务和内核协议             | 本地运行生命周期、UI 和配置策略   |
+| `frontends/`      | CLI、TUI、stdio MCP 和终端适配 | Run/Effect 权威状态、具体能力组装 |
 | `infrastructure/` | 配置、平台、持久化、服务、工作区和外部实现   | 前端状态、线上 Turn 权威状态      |
 | `sidecars/`       | 隔离子进程的源码与资源，按组件独立构建或随包分发 | 运行编排、审批决定、线上协议语义  |
 | `observability/`  | 结构化日志、报告和异常观测                   | 业务状态机、用户交互策略          |
@@ -93,7 +93,7 @@ agent/
 - `agent.domain` 只依据显式输入计算规则，不读取环境、文件、数据库或前端状态。
 - `agent.ports` 描述真实可替换能力和生命周期，不充当 Service Locator。
 - `agent.application` 协调领域规则与端口，不拥有事件循环、连接、进程或 UI 控件。
-- `agent.harness` 拥有 Session、Run、宿主工具和 Subscription 的并发与关闭。Eidos 管理外接 MCP 连接与 Hook 执行。
+- `agent.harness` 拥有 Session、Run 和宿主工具的并发与关闭。Eidos 管理外接 MCP 连接与 Hook 执行。
 - `agent.stores` 拥有本地事实、CAS 和幂等边界；Store 接收已解析路径或连接。
 - `agent.capabilities` 实现本机能力，`agent.adapters` 隔离 EidosClient 与可选服务的变化。
 - `protocol.eidos` 默认通过标准输入输出直连 Eidos Server，显式配置的远端复用同一协议和事件路由。单独的读取任务按请求号分发响应，审批、提问和动态工具各自异步处理。中断与断线会撤销待处理请求，迟到回执不再发送。响应与通知由 `protocol.schema.eidos` 校验。
@@ -160,7 +160,7 @@ stores / capabilities / adapters / infrastructure / frontends
 1. `main.py` 选择应用布局、平台实现、能力工厂和前端入口。
 2. `agent.composition.create_runtime_services` 创建与 UI 无关的运行服务。
 3. 根 `composition.py` 组装应用宿主、Session、执行资源、持久化和服务 owner。
-4. CLI、TUI、MCP 和 Subscription 接收已组装的 host、factory 或 port。
+4. CLI、TUI 和 MCP 接收已组装的 host、factory 或 port。
 5. `ProcessResourceOwner` 串行关闭组合根登记的进程资源。单项清理失败或被取消时，
    仍按原顺序尝试其余步骤，最后抛出原异常或多项异常组。再次关闭只重试未完成的步骤。
    内核会话结束时由 Eidos 回收外接 MCP 连接及 Hook 后台任务。
@@ -177,7 +177,6 @@ stores / capabilities / adapters / infrastructure / frontends
 |--------------|-----------------------------------------------|-------------------------------------------------|
 | 本地运行时   | `session_id`、`run_id`                        | `command_id`、`idempotency_key`、Run `sequence` |
 | 本地内核     | 工作区、`cid`、`sid`、线程 ID                  | `turn_id`、宿主回执、内核轮次 ID                |
-| Subscription | 订阅 `session_id`、任务 `call_id`             | `message_id`、`seq`、`last_acked_seq`           |
 
 本地命令使用 `TurnCoordinates` 保存会话和轮次坐标。审查从冻结目标提取同一组坐标。宿主回执负责将宿主轮次映射到内核轮次。
 
@@ -240,7 +239,7 @@ pending input 由 TUI Session actor 持有，中断后恢复编辑器。
 - 启动与恢复时核验审批人、审批策略和沙箱。普通轮次确认启动后才开放追加输入，文本和附件与初次提交使用同一编码，额外上下文留给后续输入。
 - 目标任务由内核规划和推进。宿主拒绝覆盖已有目标，提交用户指定的令牌预算，通过 EidosClient 订阅目标事件。一个宿主提交可以对应多个内核轮次，每轮按实际身份处理审批和事件，逐轮更新回执。实时执行、取消和恢复共用目标终态判定，预算耗尽、暂停和清除均不能算作成功。内核队列只读，宿主不会再次投递其中的输入。
 - Eidos 负责模型命令的规则匹配、沙箱与审批请求。宿主展示内核提供的选择，按原请求返回决定。受管代理的网络授权独立保存。
-- `protocol/schema` 保留宿主共享的数据契约。签名清单由安装器核验，可选订阅沿用独立传输边界。
+- `protocol/schema` 保留宿主共享的数据契约。签名清单由安装器核验。
 - 普通任务和只读审查共用 `ExecutionKernel`。审查不注册宿主动态工具，使用只读沙箱并禁止提权。
 
 ## Item 与前端展示
@@ -383,7 +382,7 @@ Shell 输出结构识别由共享 `frontends.terminal.shell_output` 负责，完
 
 辅助表面在输入预算之外先为存在的活动、进程和排队状态各分配一个入口，再分配详情；
 队列实际渲染使用同帧剩余预算，空间不足先移除前导空行，零行预算不生成标题。
-记录、收件箱及静态阅读 overlay 共用布局规则，非零高度至少保留一行正文，
+记录及静态阅读 overlay 共用布局规则，非零高度至少保留一行正文，
 不以标题和底栏占满阅读区域；所有空间收缩仅改变展示，不转移输入或执行所有权。
 
 自适应工具预览以现有工具视图和完整候选文本为输入。普通工具与 JavaScript 结果
@@ -649,7 +648,7 @@ npm workspace 取得运行状态所有权。
 - 职责、依赖、状态所有权和关闭顺序可由代码直接确认；
 - 新路径覆盖完整用例，被替代路径和回退已经删除；
 - Command、Event、Effect、Approval 和线上身份保持稳定；
-- 受影响的 CLI、TUI、MCP 和 Subscription 入口使用同一应用语义；
+- 受影响的 CLI、TUI 和 MCP 入口使用同一应用语义；
 - 协议变更同步更新服务端正式契约、schema、client 和契约测试；
 - 持久事实可以驱动恢复，未知 Effect 有明确对账路径；
 - 包边界审计、定向行为测试和发布检查按 `AGENTS.md` 通过。
