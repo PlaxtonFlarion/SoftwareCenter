@@ -6,6 +6,7 @@ APP_DESC    = r"Pika"
 APP_CN      = r"浮点宇宙"
 APP_VERSION = r"0.1.0"
 KERNEL_VERSION = "0.1.0"
+KERNEL_PROTOCOL_VERSION = 1
 DOCS_ORIGIN = "https://docs.appserverx.com"
 APP_YEAR    = r"2026"
 APP_LICENSE = r"Proprietary License"

@@ -57,10 +57,12 @@
 首次使用本机执行能力时，宿主调用 `zyra verify kernel --client pika --expected-version <内核版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。启动时核对 `metadata/const.py` 中的 `KERNEL_VERSION`、协议版本和所需能力。匹配失败会停止启动。
 
 开发时可以在 Eidos 仓库中执行 `npm run build:server`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
-宿主自带 `protocol/eidos/` 客户端，无需安装 Eidos Python SDK。内核协议变化时，在客户端仓库执行 `python tools/eidos_schema.py ../Eidos | cmp - protocol/schema/eidos.py` 核对模型。确认差异后用脚本的标准输出更新该文件，运行 `python -m pytest tests/agent/adapters/protocol tests/integration/test_native_kernel.py` 验证。
+宿主自带 `protocol/eidos/` 客户端，无需安装 Eidos Python SDK。内核协议变化时，在客户端仓库执行 `python tools/eidos_schema.py ../Eidos | cmp - protocol/schema/eidos.py` 核对模型。确认差异后用脚本的标准输出更新该文件。
 开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
 
 本地进程通过 stdio 通信。显式指定远端时使用 WebSocket，非本机地址要求 wss，客户端不转发本地启动参数或模型密钥。可用 `EIDOS_HOME` 指定独立且持久的状态目录，默认使用客户端状态根下的 `kernel/`。
+
+远端无需匹配本地安装版本。首次连接和重连都要求服务端支持的协议范围包含 `KERNEL_PROTOCOL_VERSION`，并确认操作所需的能力已启用。对话与命令执行要求审批、动态工具及线程工具替换，交互式提问还要求用户输入能力。条件不满足时停止初始化。
 没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
 Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
@@ -189,9 +191,25 @@ Server contract + protocol/schema + protocol/client
 Sky 归档和新版清单重新构建 Zyra。只更新 Sky 源码不会切换已安装的运行库。
 从源码制包会同时运行工作进程和独立 MCP 测试。切换前客户端会核验候选版本的入口、工作进程和协议。
 
-先完成上面的内核安装，再运行 `python -m pytest tests/integration/test_native_kernel.py -q -rs`。
-验收采用本机回环模型服务、隔离状态目录与实际 Eidos 进程。缺失原生程序造成的跳过不能视为实机通过。
-不需要配置远端执行服务。
+### 无 SDK 原生联调
+
+使用只安装了 `requirements.txt` 的独立虚拟环境。客户端的 Terminal Quality 在各平台运行离线测试。
+Eidos 仓库的 Native client contract 在主分支相关变更、每周和手动触发时检出公开客户端，
+记录双方提交，用同一份内核源码比对协议模型并构建服务端。公开仓库的 PR 无需访问私有内核。
+维护者可用 Eidos 的仓库变量 `NATIVE_CLIENT_REPOSITORY` 和 `NATIVE_CLIENT_REF` 配置受信仓库与提交，默认跟踪客户端主分支。
+
+先完成上面的内核安装并设置 `EIDOS_SERVER_BIN`，清除 `EIDOS_SERVER_URL`。在 macOS 或 Windows 执行以下命令。
+联调使用本机回环模型、隔离状态目录和实际 Eidos 进程。开启 `--require-eidos` 后，内核缺失或用例跳过都会导致验收失败。
+
+```shell
+python -m pytest -p tools.eidos_ci -q -rs tests/agent/adapters/protocol tests/infrastructure/platform/test_sandbox_client.py
+python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_kernel.py tests/integration/test_native_extensions.py tests/integration/test_native_notifications.py tests/integration/test_native_retry.py
+python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_activity_pty.py tests/integration/test_native_interaction_pty.py tests/integration/test_native_turn_input_pty.py
+python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_file_search.py
+```
+
+文件搜索独立验收。仅安装内核的 CI 使用 `-m "not sky_runtime"`，单独分发的 JavaScript 场景需要上文的 Zyra 和 Sky。
+完整验收保留该场景，可用 `-m sky_runtime` 在配齐运行库后单独复测。
 
 - Chat Completions 推理强度和补丁审批中断需要包含 Eidos `bfe4a40e` 修复的交付包。请核对清单中的 `revision`，同一版本号可能对应不同构建。运行 `test_chat_effort_changes_after_interrupting_patch_approval` 可验证请求中的强度变化、文件终态与中断顺序，以及下一轮能否继续。
 - Chat Completions 工具调用后的推理字段回传需要包含 Eidos `5eec626b` 修复的内核。运行 `test_chat_continues_after_parallel_commands_with_private_reasoning` 可验证同一条回复的正文、推理字段与并行工具调用一起回传，且推理正文不进入转录。
