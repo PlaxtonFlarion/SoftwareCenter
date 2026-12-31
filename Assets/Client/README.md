@@ -41,6 +41,8 @@
 
 本地执行只需安装匹配的内核，并配置[模型服务](#本地执行)。无需配置远端运行时凭据。
 
+使用托管内核时，运行 `pika`，在终端输入 [`/env`](docs/interactive-mode.md#执行环境)，选择 **Cloud**。首次输入可信的 HTTPS 服务地址，通过浏览器或设备码登录。云端模型由服务器配置，终端无需填写 API Key 或安装客户端证书。
+
 可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @popkita/pika`。安装后确认命令可用：
 
 ```shell
@@ -196,7 +198,7 @@ codex mcp add local-agent -- pika mcp-server
 <a id="interactive-mode"></a>
 ## ⭐️ 交互模式
 
-启动 `pika` 进入交互模式。常用入口包括 `/new`、`/resume`、`/review`、`/permissions`、`/preferences`、`/tools`、`/mcp`、`/helix-link` 和 `/quit`；完整 slash 命令及运行中行为见[交互模式文档](docs/interactive-mode.md)。
+启动 `pika` 进入交互模式。常用入口包括 `/env`、`/new`、`/resume`、`/review`、`/permissions`、`/preferences`、`/tools`、`/mcp`、`/helix-link` 和 `/quit`。完整 slash 命令及运行中行为见[交互模式文档](docs/interactive-mode.md)。
 
 <a id="architecture"></a>
 ## ⭐️ 项目架构

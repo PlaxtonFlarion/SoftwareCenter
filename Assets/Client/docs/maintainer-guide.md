@@ -60,9 +60,9 @@
 宿主自带 `protocol/eidos/` 客户端，无需安装 Eidos Python SDK。内核协议变化时，在客户端仓库执行 `python tools/eidos_schema.py ../Eidos | cmp - protocol/schema/eidos.py` 核对模型。确认差异后用脚本的标准输出更新该文件。
 开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
 
-本地进程通过 stdio 通信。显式指定远端时使用 WebSocket，非本机地址要求 wss，客户端不转发本地启动参数或模型密钥。可用 `EIDOS_HOME` 指定独立且持久的状态目录，默认使用客户端状态根下的 `kernel/`。
+本地进程通过 stdio 通信。交互终端通过 [`/env`](interactive-mode.md#执行环境) 登录远程服务器，统一使用 HTTPS 授权和 WSS 连接，客户端不转发本地启动参数或模型密钥。可用 `EIDOS_HOME` 指定独立且持久的内核状态目录，默认使用客户端状态根下的 `kernel/`。
 
-远端无需匹配本地安装版本。首次连接和重连都要求服务端支持的协议范围包含 `KERNEL_PROTOCOL_VERSION`，并确认操作所需的能力已启用。对话与命令执行要求审批、动态工具及线程工具替换，交互式提问还要求用户输入能力。条件不满足时停止初始化。
+远端无需匹配本地安装版本。首次连接和重连都要求服务端支持的协议范围包含 `KERNEL_PROTOCOL_VERSION`，并确认操作所需的能力已启用。对话与命令执行要求审批能力，交互式提问还要求用户输入能力。本地模式额外要求动态工具及线程工具替换。条件不满足时停止初始化。
 没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
 Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
@@ -197,7 +197,7 @@ Eidos 仓库的 Native client contract 在主分支相关变更、每周和手�
 记录双方提交，用同一份内核源码比对协议模型并构建服务端。公开仓库的 PR 无需访问私有内核。
 维护者可用 Eidos 的仓库变量 `NATIVE_CLIENT_REPOSITORY` 和 `NATIVE_CLIENT_REF` 配置受信仓库与提交，默认跟踪客户端主分支。
 
-先完成上面的内核安装并设置 `EIDOS_SERVER_BIN`，清除 `EIDOS_SERVER_URL`。在 macOS 或 Windows 执行以下命令。
+先完成上面的内核安装并设置 `EIDOS_SERVER_BIN`。在 macOS 或 Windows 执行以下命令。
 联调使用本机回环模型、隔离状态目录和实际 Eidos 进程。开启 `--require-eidos` 后，内核缺失或用例跳过都会导致验收失败。
 
 ```shell
