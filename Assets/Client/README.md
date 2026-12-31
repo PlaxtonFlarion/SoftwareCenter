@@ -39,7 +39,7 @@
 
 ### 安装入口
 
-本地执行只需安装匹配的内核和 SDK，并配置[模型服务](#本地执行)。无需配置远端运行时凭据。
+本地执行只需安装匹配的内核，并配置[模型服务](#本地执行)。无需配置远端运行时凭据。
 
 可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @popkita/pika`。安装后确认命令可用：
 
@@ -107,7 +107,7 @@ base_url = "http://127.0.0.1:11434/v1"
 可选的 `model_context_window` 和 `model_auto_compact_token_limit` 分别指定模型窗口和自动压缩阈值。
 请按模型服务实际支持的容量填写，内核还会为输出预留空间。
 交互模式可使用 `/preferences` 打开配置页面，或通过 `/provider`、`/model`、`/effort` 分别调整模型和推理强度。
-变更在下一轮生效。源码运行可用 `python main.py` 复用本机内核。首次准备内核和 SDK 时，按[维护者指南](docs/maintainer-guide.md)执行 `python build.py` 即可同时生成本地应用。
+变更在下一轮生效。源码运行可用 `python main.py` 复用本机内核。首次准备内核 时，按[维护者指南](docs/maintainer-guide.md)执行 `python build.py` 即可同时生成本地应用。
 本地会话数据默认保存在状态目录的 `kernel/` 下。切换状态目录会切换可访问的历史和操作回执。
 
 <a id="tool-sources"></a>

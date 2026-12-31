@@ -273,12 +273,22 @@ base_url = ""
 每次执行时会冻结当轮配置。对配置了服务地址的自定义模型，客户端将窗口和自动压缩阈值传给
 Eidos，未填写的参数沿用内核的模型配置与默认规则。Eidos 根据上下文预算决定何时自动压缩。
 
+对设置了 `base_url` 的模型，可在同一配置段或 `/preferences` 的 Provider → Capacity 中声明能力。
+
+- `apply_patch` 默认开启。Responses 使用原生补丁工具，Chat Completions 和 Messages 使用普通函数。服务不支持时可设为 `false`。
+- `image_input` 省略时沿用协议默认值。Responses 参考模型目录，Chat Completions 和 Messages 默认关闭。确认模型能接收图片后，可设为 `true`。
+
+切换模型或更改能力后，客户端会在下一轮用新配置恢复原会话。工具仍受功能开关、权限和审批策略约束。
+
 ## `/effort`
 - `/effort`：打开二级菜单设置推理强度，可选 `low / medium / high / xhigh`
 - 写入目标是当前 `model_providers.<profile-id>.reasoning_effort`
 - 保存后从下一轮生效，正在执行的轮次保持原设置。使用 `chat_completions` 时，内核通过请求中的 `reasoning_effort` 字段发送所选强度。可用档位取决于模型和服务商。
 
 ## `/permissions`
+- 多个请求同时等待时，按 Tab 暂缓当前审批并切到下一项。切换不会作出决定，可通过 `tui.keymap.approval.next_request` 改键。直属子线程的请求会显示来源。
+- MCP 审批可按 Ctrl+A 查看参数详情，按 Q 返回并保留当前选项。可选授权范围由内核提供。
+- 自动审查拒绝操作后，若内核提供了完整裁决，交互界面会询问是否人工批准。默认维持拒绝。确认批准会把决定写回原线程，不会自动重跑操作。
 - 内核确认命令审批被拒绝后，终端和恢复的历史会显示 `Command declined`。JSONL 保留内核返回的 `declined` 状态，退出码为空。非交互模式无法发起审批时，内核可能返回 `failed`，命令不会执行。
 - 补丁审批时按 `d` 拒绝变更并继续当前轮次。按 Esc 会中断本轮，尚未执行的补丁显示 `declined`。如果在沙箱重试审批时中断，内核会返回 `failed`，请检查实际文件。只有未收到文件变更终态时才会显示 `Result unconfirmed`。
 - `/permissions` 中的 `Ask for approval` 和 `Approve for me` 均使用 `workspace-write + on-request`，分别交给用户和内核自动审查。Windows 菜单另提供 `Read Only`（`read-only + on-request`）。

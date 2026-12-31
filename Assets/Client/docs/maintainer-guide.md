@@ -29,7 +29,7 @@
 
 在两个平台使用同一提交和 `metadata/const.py` 中相同的 `APP_VERSION`。同级目录保留 `../Eidos`、`../Zyra`。准备 Git、Node.js 24.22 以上的 24.x、npm、Rust 工具链及本机编译工具。Windows 还需能运行 `ISCC.exe` 的 Inno Setup，macOS 使用系统磁盘工具，安装了 `create-dmg` 时会采用定制背景。
 
-运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译，安装配套 SDK。构建在临时目录检出 `tools/sky_source.py` 中 `SKY_REVISION` 指定的 Sky 提交，核对提交与工作区后按锁文件安装依赖、构建并测试。维护者需要对 Sky 仓库有读取权限。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。`SKY_DIST` 跳过源码检出和构建，制包前仍核验对应平台的清单和工作进程摘要。
+运行 `python build.py`。脚本复用通过校验的内核，必要时从源码编译。构建在临时目录检出 `tools/sky_source.py` 中 `SKY_REVISION` 指定的 Sky 提交，核对提交与工作区后按锁文件安装依赖、构建并测试。维护者需要对 Sky 仓库有读取权限。搜索工具从 `.cache/runtime-rg/` 复用或下载锁定版本，核对压缩包和程序摘要。已有可信输入时可以用绝对路径 `EIDOS_BUILD_DIST`、`SKY_DIST`、`RG_ARCHIVE` 分别指定完整内核目录、脚本发行目录和搜索工具压缩包。`SKY_DIST` 跳过源码检出和构建，制包前仍核验对应平台的清单和工作进程摘要。
 
 构建脚本自动编译 Zyra，将下载地址、公钥、最低序号和发行基线编入安装器。安装器与客户端主程序同目录，随系统安装包和 npm 平台包一起分发。维护者不需要单独编译、上传或发布 Zyra。macOS 客户端使用本地临时签名，不包含 Developer ID 签名或公证。
 
@@ -52,15 +52,15 @@
 
 ### 发行构建
 
-宿主只携带配套 SDK、安装器和许可。`schematic/kernel/` 只允许 `kernel.LICENSE` 和 `kernel.NOTICE`。构建同时校验 SDK wheel、内核版本和程序组摘要。执行内核、Sky、RG、工具服务和 CUA 均独立分发。
+宿主携带原生协议客户端、安装器和许可。`schematic/kernel/` 只允许 `kernel.LICENSE` 和 `kernel.NOTICE`。构建同时校验内核版本和程序组摘要。执行内核、Sky、RG、工具服务和 CUA 均独立分发。
 
-首次使用本机执行能力时，宿主调用 `zyra verify kernel --client pika --expected-version <SDK版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。服务启动时还要匹配 SDK 版本。旧 SDK 只使用仍获授权的对应版本。匹配失败会停止启动。
+首次使用本机执行能力时，宿主调用 `zyra verify kernel --client pika --expected-version <内核版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。启动时核对 `metadata/const.py` 中的 `KERNEL_VERSION`、协议版本和所需能力。匹配失败会停止启动。
 
-开发时也可以在同一份源码树中构建 `npm run build:server`，在客户端虚拟环境执行
-`python -m pip install /path/to/Eidos/sdk/python`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
+开发时可以在 Eidos 仓库中执行 `npm run build:server`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
+宿主自带 `protocol/eidos/` 客户端，无需安装 Eidos Python SDK。内核协议变化时，在客户端仓库执行 `python tools/eidos_schema.py ../Eidos | cmp - protocol/schema/eidos.py` 核对模型。确认差异后用脚本的标准输出更新该文件，运行 `python -m pytest tests/agent/adapters/protocol tests/integration/test_native_kernel.py` 验证。
 开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
 
-本地进程通过 stdio 通信。可用 `EIDOS_HOME` 指定独立且持久的状态目录，默认使用客户端状态根下的 `kernel/`。
+本地进程通过 stdio 通信。显式指定远端时使用 WebSocket，非本机地址要求 wss，客户端不转发本地启动参数或模型密钥。可用 `EIDOS_HOME` 指定独立且持久的状态目录，默认使用客户端状态根下的 `kernel/`。
 没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
 Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
@@ -171,7 +171,7 @@ Server contract + protocol/schema + protocol/client
 `README.md` 和 `docs/` 只负责入口、解释与教学，不得反向定义 Architecture Truth。
 维护时需要保证客户端架构、正式协议、实现与用户文档一致。
 
-审批与恢复验收需要覆盖实际交付边界。核对 SDK 审批回调的轮次及调用身份，确保未声明的动态工具被拒绝。
+审批与恢复验收需要覆盖实际交付边界。核对内核审批请求的轮次及调用身份，确保未声明的动态工具被拒绝。
 取消后按回执确认内核终态，缺少确认时保留待核对状态。分别测试供应商有用量和无用量的退出摘要。
 
 ## 执行边界
@@ -184,13 +184,18 @@ Server contract + protocol/schema + protocol/client
 该用例使用模拟内核元数据。正式交付必须由 Zyra 验签，确认 `zyra verify sky --client pika`
 通过且清单含 `standalone_mcp`，并在交互终端验证授权与拒绝。
 
+若旧清单缺少 `standalone_mcp`，先运行 `zyra check sky --client pika`，比较当前和最新的
+`manifestSha256`。同一版本号可对应不同构建。固定清单的安装器若只授权旧构建，需要用配套的
+Sky 归档和新版清单重新构建 Zyra。只更新 Sky 源码不会切换已安装的运行库。
+从源码制包会同时运行工作进程和独立 MCP 测试。切换前客户端会核验候选版本的入口、工作进程和协议。
+
 先完成上面的内核安装，再运行 `python -m pytest tests/integration/test_native_kernel.py -q -rs`。
-验收采用本机回环模型服务、隔离状态目录与实际 Eidos 进程。缺失 SDK 或原生程序造成的跳过不能视为实机通过。
+验收采用本机回环模型服务、隔离状态目录与实际 Eidos 进程。缺失原生程序造成的跳过不能视为实机通过。
 不需要配置远端执行服务。
 
 - Chat Completions 推理强度和补丁审批中断需要包含 Eidos `bfe4a40e` 修复的交付包。请核对清单中的 `revision`，同一版本号可能对应不同构建。运行 `test_chat_effort_changes_after_interrupting_patch_approval` 可验证请求中的强度变化、文件终态与中断顺序，以及下一轮能否继续。
 - Chat Completions 工具调用后的推理字段回传需要包含 Eidos `5eec626b` 修复的内核。运行 `test_chat_continues_after_parallel_commands_with_private_reasoning` 可验证同一条回复的正文、推理字段与并行工具调用一起回传，且推理正文不进入转录。
-- `exec`、交互会话与 stdio MCP 通过 Eidos SDK 提交轮次。普通执行和只读审查都不要求订阅服务。
+- `exec`、交互会话与 stdio MCP 通过 EidosClient 提交轮次。普通执行和只读审查都不要求订阅服务。
 - 本地执行模式不启用云端订阅，`agent listen` 在初始化终端和订阅连接前返回提示。
 - 本地工具服务是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
 - 工具过滤策略保留独立过滤模式，调用来源确定前不得复用为应用运行模式

@@ -48,7 +48,7 @@ Effect Journal 创建时要求明确的会话坐标；旧表仅从保存的正�
 一起移除；单独回收标记会失去旧身份不可重用的保证。用户文件、共享配置、永久权限规则
 及对照会话不属于清理范围。
 
-当前已提供正式协议 SDK、本地持久化清理、Harness 生命周期协调，以及 TUI `/delete` 命令。
+当前已提供原生协议客户端、本地持久化清理、Harness 生命周期协调，以及 TUI `/delete` 命令。
 命令使用原生菜单布局，按 Codex 确认菜单展示默认取消、子会话范围和不可撤销警告；
 确认后再次核对打开菜单时的坐标，再以唯一请求 ID 提交删除。前台等待期间输入被屏障
 接管，只有完整 `deleted` 回执才退出并抑制旧会话的恢复提示。`rejected`、`unknown`、
@@ -64,7 +64,7 @@ Effect Journal 创建时要求明确的会话坐标；旧表仅从保存的正�
 ## 验收
 
 `python -m pytest tests/agent/harness/sessions tests/agent/stores/sessions tests/integration/test_native_kernel.py -q`
-验证删除范围、持久计划、损坏索引及真实内核删除。真实内核用例需要已安装 SDK 和本地执行文件。
+验证删除范围、持久计划、损坏索引及真实内核删除。真实内核用例需要本地内核可执行文件。
 
 `python -m pytest tests/frontends/tui/acceptance/test_pty_session_deletion.py -q`
 在隔离目录中通过原生终端验证取消、延迟、拒绝、回执丢失、进程中断和跨进程恢复。
