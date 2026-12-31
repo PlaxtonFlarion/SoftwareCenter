@@ -54,7 +54,7 @@
 
 宿主携带原生协议客户端、安装器和许可。`schematic/kernel/` 只允许 `kernel.LICENSE` 和 `kernel.NOTICE`。构建同时校验内核版本和程序组摘要。执行内核、Sky、RG、工具服务和 CUA 均独立分发。
 
-首次使用本机执行能力时，宿主调用 `zyra verify kernel --client pika --expected-version <内核版本>`，缺失时再通过 `ensure` 校验签名、下载和探测动态工具。启动时核对 `metadata/const.py` 中的 `KERNEL_VERSION`、协议版本和所需能力。匹配失败会停止启动。
+首次使用本机执行能力时，宿主调用 `zyra verify kernel --client pika --expected-version <内核版本>`，缺失时再通过 `ensure` 校验签名、下载和探测内核。启动时核对 `metadata/const.py` 中的 `KERNEL_VERSION`、协议版本和所需能力。匹配失败会停止启动。
 
 开发时可以在 Eidos 仓库中执行 `npm run build:server`，将 `EIDOS_SERVER_BIN` 设为所生成程序的绝对路径。
 宿主自带 `protocol/eidos/` 客户端，无需安装 Eidos Python SDK。内核协议变化时，在客户端仓库执行 `python tools/eidos_schema.py ../Eidos | cmp - protocol/schema/eidos.py` 核对模型。确认差异后用脚本的标准输出更新该文件。
@@ -62,7 +62,7 @@
 
 本地进程通过 stdio 通信。交互终端通过 [`/env`](interactive-mode.md#执行环境) 登录远程服务器，统一使用 HTTPS 授权和 WSS 连接，客户端不转发本地启动参数或模型密钥。可用 `EIDOS_HOME` 指定独立且持久的内核状态目录，默认使用客户端状态根下的 `kernel/`。
 
-远端无需匹配本地安装版本。首次连接和重连都要求服务端支持的协议范围包含 `KERNEL_PROTOCOL_VERSION`，并确认操作所需的能力已启用。对话与命令执行要求审批能力，交互式提问还要求用户输入能力。本地模式额外要求动态工具及线程工具替换。条件不满足时停止初始化。
+远端无需匹配本地安装版本。首次连接和重连都要求服务端支持的协议范围包含 `KERNEL_PROTOCOL_VERSION`，并确认操作所需的能力已启用。对话与命令执行要求审批能力，交互式提问还要求用户输入能力。本地与云端均关闭宿主动态工具回调。条件不满足时停止初始化。
 没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
 Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
@@ -142,7 +142,7 @@ RUNTIME_R2_AUTO_UPLOAD=false
 - 本地工具服务注册名为 `tool-service`，MCP 端点为 `/tools/mcp`。客户端和服务端使用
   `https://auth.tools.local/issuer` 和 `tool-service-mcp` 校验签发者和受众。两端需要配套升级。
 - 客户端和 npm 平台包均不捆绑工具服务。先发布独立服务归档和对应平台清单，再验证
-  `pika upgrade helix`。工具服务从 0.2.0 起由宿主启动时传入本地认证凭据。新版本需配套宿主。
+  `pika upgrade helix`。工具服务从 0.3.0 起要求带范围的连接令牌。须同步交付客户端和工具服务。启动时检查 `/healthz` 的 `mcp_profiles`，随后用 `probe` 凭据验证握手。普通本地任务使用 `app` 或 `api`，Eidos 直连服务。
   安装根下的 `runtimes/<组件>/<平台>/<完整摘要>/` 存放工具服务与桌面组件，`runtimes/cua_node/<摘要前16位>/bin/` 存放 Node 和 `node_modules`。搜索工具和原生内核分别放在各自的 `bin/<摘要前16位>/`，安装器记录在 `.installer/`。更新不会覆盖正在使用的旧目录。
 - Windows 默认安装到 `AgentClient`，运行时位于 `ClientRuntime` 子目录。npm 从 `artifacts/client/`
   同步，两端的 CLI 运行目录均为 `applications/ClientRuntime/`。macOS 的完整应用由 DMG 分发。
@@ -201,8 +201,8 @@ Eidos 仓库的 Native client contract 在主分支相关变更、每周和手�
 联调使用本机回环模型、隔离状态目录和实际 Eidos 进程。开启 `--require-eidos` 后，内核缺失或用例跳过都会导致验收失败。
 
 ```shell
-python -m pytest -p tools.eidos_ci -q -rs tests/agent/adapters/protocol tests/infrastructure/platform/test_sandbox_client.py
-python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_kernel.py tests/integration/test_native_extensions.py tests/integration/test_native_notifications.py tests/integration/test_native_retry.py
+python -m pytest -p tools.eidos_ci -q -rs tests/agent/adapters/protocol tests/infrastructure/services/test_server_manage.py
+python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_kernel.py tests/integration/test_native_extensions.py tests/integration/test_native_notifications.py tests/integration/test_native_retry.py tests/integration/test_local_service_mcp.py
 python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_activity_pty.py tests/integration/test_native_interaction_pty.py tests/integration/test_native_turn_input_pty.py
 python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test_native_file_search.py
 ```
@@ -213,8 +213,9 @@ python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test
 - Chat Completions 推理强度和补丁审批中断需要包含 Eidos `bfe4a40e` 修复的交付包。请核对清单中的 `revision`，同一版本号可能对应不同构建。运行 `test_chat_effort_changes_after_interrupting_patch_approval` 可验证请求中的强度变化、文件终态与中断顺序，以及下一轮能否继续。
 - Chat Completions 工具调用后的推理字段回传需要包含 Eidos `5eec626b` 修复的内核。运行 `test_chat_continues_after_parallel_commands_with_private_reasoning` 可验证同一条回复的正文、推理字段与并行工具调用一起回传，且推理正文不进入转录。
 - `exec`、交互会话与 stdio MCP 通过 EidosClient 提交轮次。普通本地执行和只读审查无需云端服务。
-- 本地工具服务是可选能力提供者，由 `--helix` 或 `/helix-link` 显式接入，不下沉到 `CompositeToolRuntime` 自动启动；`/helix-mode` 只选择工具过滤器
-- 工具过滤策略保留独立过滤模式，调用来源确定前不得复用为应用运行模式
+- 通过 `--helix` 或 `/helix-link` 显式接入本地工具服务。`/helix-mode` 切换授权范围，下一轮由 Eidos 使用新的凭据连接。
+- 宿主首次使用时在用户默认状态根的 `tool-service/signing.key` 创建私有密钥。同一用户的客户端可复用已验证的服务，工作区无法改写密钥路径。
+- 更新前用旧客户端停止旧服务。新客户端拒绝接管旧版或身份不明的端口占用者。新服务停止时由宿主向已验证的实例发送签名请求。
 
 维护要求：
 - 如果改了工具过滤逻辑，必须同步更新对应策略测试和工具说明

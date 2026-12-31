@@ -180,7 +180,7 @@ pika exec --json "检查当前项目"
 # 本次运行启动或复用本地工具服务；省略 profile 时使用 app
 pika exec --helix "检查设备状态"
 
-# 接入本地工具服务并使用 api 工具过滤器
+# 接入本地工具服务并选择 api 授权范围
 pika exec --helix api "检查接口状态"
 ```
 
@@ -448,7 +448,8 @@ pika help mcp add
 - `-c/--config` 和 `-p/--profile` 是进程级选项，可以跨命令层级提取。
 - 根命令的图片和模型会传播给 `exec` 与 `resume`。
 - 图片会合并；具体子命令上的模型会覆盖根模型。
-- 不传 `--helix` 时不连接本地工具服务；传入但省略 profile 时使用 `app`。
+- 不传 `--helix` 时不连接本地工具服务。省略 profile 时使用 `app`。本地 Eidos 直连工具服务，`api` 仅开放接口、安全及公共工具。
+- 本地工具服务需要 0.3.0 或更新版本。已安装旧服务时先运行 `pika upgrade helix`。工具范围变化后，完成一轮本地对话即可在 `/tools` 查看更新后的目录。
 - `exec` 的显式 prompt 可以和非交互 stdin 同时使用。
 - `mcp add ... -- <COMMAND>` 中 `--` 之后的参数只属于 stdio 子进程。
 - 遇到组合疑问时，以 `pika --help` 和 `pika <command> --help` 的当前输出为准。

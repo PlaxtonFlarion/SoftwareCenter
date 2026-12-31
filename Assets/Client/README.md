@@ -117,18 +117,20 @@ base_url = "http://127.0.0.1:11434/v1"
 
 ```text
 CLI / TUI / stdio MCP
-                 |
-             Agent Runtime
-                 |
-    native tools / external MCP / optional local tool service
+         │
+       Eidos
+         ├── Native tools
+         ├── Sky MCP
+         ├── Local service MCP
+         └── External MCP
 ```
 
 - **Native tools**：项目检查、受控命令、补丁、图片查看、计划和本地执行能力
 - **External MCP**：通过用户配置接入 Playwright、数据库、知识库等第三方服务
-- **本地工具服务**：按需提供设备、协议、媒体和性能工具，不是客户端的启动前置条件
+- **本地工具服务** 通过 `--helix` 或 `/helix-link` 按需接入。Eidos 直连本机 MCP，服务按 `app` 或 `api` 范围开放设备、协议、媒体和性能工具。升级到 0.3.0 前，先用旧客户端停止旧服务。
 - **功能开关** 本地 JavaScript REPL 和桌面能力默认开启，子代理默认关闭。Eidos 直连 Sky MCP，模型通过 `cua_repl.js` 使用桌面 SDK。关闭 JS 会同时停用桌面操作，单独关闭 `computer` 不影响其他脚本。修改 `[features]` 后重启，详见[命令行参考](docs/cli-usage.md#进程级选项)。
 
-工具可见性不等于执行授权。实际调用仍受沙箱、审批策略、工具过滤和 Effect 规则约束。
+命令执行、沙箱和审批策略由内核管理。客户端展示请求并返回你的决定。
 
 这里的“沙箱”限制工具能访问哪些文件和网络；“审批”决定哪些动作需要你确认；“会话”保存连续对话的上下文。工具出现在列表中，只说明可以被选择，不代表它已获得执行权限。
 
