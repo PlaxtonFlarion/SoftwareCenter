@@ -13,7 +13,7 @@ computer = true
 
 两项默认开启。关闭 `computer` 可单独保留 JavaScript。关闭 `js_repl` 会移除整个 Sky 连接。
 客户端通过 Zyra 准备并验证两个组件。缺少有效运行库时检查[维护指南](maintainer-guide.md#执行边界)。
-如果只有桌面驱动安装或校验失败，本轮仍可使用已验证的 JavaScript 运行库。客户端会提示桌面操作不可用，并在下一轮重新检查驱动。
+如果只有桌面驱动安装或校验失败，本轮仍可使用已验证的 JavaScript 运行库和它提供的隔离浏览器。客户端会提示本机应用操作不可用，并在下一轮重新检查驱动。
 只有第一次获准操作桌面时，Sky 才启动原生驱动。系统权限和本轮操作授权各自生效。
 
 ## 确认与取消
@@ -34,7 +34,16 @@ computer = true
 向模型描述目标、允许操作的应用和预期结果。内核按需加载
 `computer-use` 技能中的操作指引。
 工具目录由内核发现，桌面操作在 `cua_repl.js` 内进行。首次单独执行 `await cua.getState()`，
-确认 `computer` 可用，再逐步执行。
+检查 `surfaces`。`connected` 只表示当前连接，首次连接前为空是正常现象。
+
+有 `browser` 时，`await browser.newTab()` 可打开空白页，`await browser.open(url)` 可打开指定网页。
+Sky 按需启动本机可用的 Chromium 系浏览器，使用临时配置，不接管个人登录态。
+使用 `await tab.url()` 和 `await tab.title()` 核验返回的标签页。重置、断开或本轮结束时释放隔离窗口。
+
+有 `computer` 时可按准确的本机应用名执行 `const app = await computer.findApp(name)`。
+仅唯一匹配时调用 `await app.launch()`。已经运行的应用会尝试切到前台，结果中的
+`effect` 为 `confirmed` 才表示已核实激活。应用查找和启动不需要读取其他窗口。
+若需操作现有窗口，再请求列窗。
 
 ```js
 const windows = await computer.listWindows();
@@ -120,9 +129,10 @@ Zyra 安装目录为客户端安装根下的
 运行 `python build.py cua --export-only --cua-version <版本>`
 可用已验收的 ZIP 重新生成签名清单和手动上传目录，不重签应用或重压缩。不同平台的签名清单分别生效。
 
-首次系统授权可显式运行开发包入口 `--request-permissions`，按 macOS 提示打开
-“系统设置 → 隐私与安全性”中的辅助功能、屏幕与系统音频录制、输入监控。
-普通握手只做预检，不主动弹窗。系统验证由用户完成，不修改 TCC 数据库。
-授权后关闭旧会话、reset 并重新握手；`captureSupported` 与 `inputSupported` 分别报告，
-输入还要求事件投递和监控可用。宿主审批不替代 TCC；权限实际归属必须用当前启动链路验证，
-不能仅凭设置开关推断成功。撤销或升级后同样需要重新验证。
+首次授权时，Sky 在操作获批后只申请所需的权限。列窗要求辅助功能，截图还需录屏权限。
+需要键鼠控制时调用 `await computer.requestInput()` 检查辅助功能、事件投递和输入监控，随后重新列窗、观察。
+普通握手只做预检，开发包的手动授权入口为 `--request-permissions`。
+
+若 macOS 没有显示系统对话框，选择 `Settings…` 进入对应设置。以系统显示的应用为准，
+从 IDE 启动时可能是 IDE 本身。授权后选择 `Recheck`，驱动会复查权限并在能力变化时重新握手。
+若系统要求退出并重新打开应用，按系统提示操作后发起新任务。拒绝、超时、撤权及已投递的输入均不自动重试。

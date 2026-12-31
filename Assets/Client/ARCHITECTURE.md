@@ -261,7 +261,7 @@ Application 只产出与 UI 工具包无关的展示值。前端负责交互、�
 载荷、异常文本或日志重建业务语义。
 
 Eidos 统一发现 MCP 工具并决定向模型提供的名称。Sky 注册 `js` 和 `js_reset`，
-脚本通过 `computer` 使用桌面能力。宿主将内核的 MCP 事件投影为带标题的操作与结果。
+脚本通过 `computer` 使用桌面能力，通过 `browser` 操作本轮隔离网页。宿主将内核的 MCP 事件投影为带标题的操作与结果。
 业务服务独立运行，保留短时凭证续签和按模式筛选的动态调用。业务工具只接受直接调用。
 普通外接 MCP、Shell、进程与文件工具统一由内核管理。
 
@@ -606,6 +606,7 @@ workspace 和 frontend，展示层不得再次猜测进程输出编码。
 宿主 ── 受信启动配置、交互应答 ── Eidos
                                   └── MCP stdio → Sky
                                                   ├── JS worker
+                                                  ├── isolated browser
                                                   └── desktop-sidecar
 ```
 
@@ -620,9 +621,10 @@ Eidos 负责启动、发现、调用、取消和传递 MCP 表单。脚本可以
 
 ## 原生桌面 Sidecar
 
-`features.computer` 开启时，客户端验证原生组件并通过连接环境提供绝对路径。
-仅在两项能力均可用时向内核提供 `schematic/skills/desktop`，由内核发现和按需加载
-`computer-use`。窗口引用、单次观察、输入核验和原生进程都由 Sky 管理。
+启用 `features.js_repl` 和 `features.computer` 后，客户端按验证结果组合能力。
+原生驱动通过校验后传递绝对路径，Sky 清单声明 `browser.launch = "isolated"` 时单独启用浏览器。
+任一能力可用时，向内核提供 `schematic/skills/desktop`，由内核按需加载 `computer-use`。
+应用选择、系统权限请求和复查、窗口引用、输入核验、浏览器隔离与回收都由 Sky 管理。
 宿主通过 `SKY_AUTHORIZATION=host-v1` 接收内置连接的动作请求。宿主核验线程、轮次、调用顺序、工作进程代次和窗口身份，只有在需要新授权时才显示选择。外接 MCP 服务不继承这些权限。未获得系统授权时不投递对应操作。
 用户拒绝、操作中断或结果不确定时停止，禁止重放。连接内同轮调用可以复用变量。
 使用过 Sky 的轮次结束后释放本次内核连接，下一轮从原线程恢复。
