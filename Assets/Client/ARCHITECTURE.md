@@ -599,7 +599,7 @@ Responses 使用原始命名空间。Chat Completions 和 Messages 由内核把�
 `protocol: 1`、`authorization: "host-v1"`、`computer: "pixels-v1"` 和有序工具列表 `["js", "js_reset"]`。
 主屏幕还要求清单声明 `primary_desktop: true` 和 `computer_runtime: 1`。
 `profiles.standalone` 的入口与 `mcp_entry` 一致，`driver` 为整数 1。
-`profiles.scoped` 指向同包的受限 worker 并声明 `main_session: true`。客户端只启动 standalone。
+`profiles.scoped` 同样指向 `mcp_entry` 并声明 `main_session: true`。客户端以 standalone 配置启动这个公共入口，私有 worker 仅通过内部 IPC 接收获准执行的脚本。
 旧包更新失败时停用相关能力并提示。
 连接名为 `cua_repl`，用户配置重名时报错。
 普通对话按 `features.js_repl` 注入连接。审查和用户 Shell 不加载这项能力。

@@ -42,7 +42,7 @@ Sky 按需启动本机可用的 Chromium 系浏览器，使用临时配置，不
 有 `computer` 时可按准确的本机应用名执行 `const app = await computer.findApp(name)`。
 仅唯一匹配时调用 `await app.launch()`。已经运行的应用会尝试切到前台，结果中的
 `effect` 为 `confirmed` 才表示已核实激活。应用查找和启动不需要读取其他窗口。
-主屏幕默认按需连接。已知目标可以在同一段 JS 中观察和操作。
+主屏幕默认按需连接。已知目标可以在同一段 JS 中观察和操作。脚本最多 8192 字节，默认预算 30 秒，最多 90 秒。等待桌面操作审批时暂停脚本计时。批量操作的 `steps` 只记录已执行的步骤，`stopped` 表示中途停止。
 
 ```js
 const view = await computer.observe();
