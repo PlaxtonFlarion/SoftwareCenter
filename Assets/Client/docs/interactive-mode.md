@@ -188,8 +188,8 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/delete`：永久删除当前会话及其子会话并退出前台；菜单默认取消，确认绑定当前身份
 - `/fork`：复制当前对话上下文并切换到新的会话分支
 - `/permissions`：在 `Read Only`、`Auto`、`Full Access` 三个权限预设间切换；分别对应 `read-only + on-request`、`workspace-write + on-request`、`danger-full-access + never`
-- `/model <model-id>`：持久化主模型 ID；写入当前 Provider Profile，下一轮模型请求生效
-- `/provider`：切换当前使用的模型 Provider Profile
+- `/model <model-id>` 将主模型 ID 写入根级 `model`，下一轮生效
+- `/provider` 切换供应商并恢复该供应商上次使用的模型和推理强度
 - `/effort`：设置主模型推理强度
 - `/preferences` 打开本地模型设置页面，维护模型、密钥和 Base URL。
 - `/compact`：压缩当前对话上下文，减少后续请求携带的历史体积
@@ -237,23 +237,19 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/fork` 通过 Eidos 的 `thread/fork` 创建独立线程，保留分支边界前的上下文和工具记录。界面复制对应的用户和助手消息，切换到新的 `cid / sid`。只有尚未绑定内核线程的历史会话才在首次发送时导入本地消息。
 - 在 Resume picker 中归档其他会话不需要退出；当前会话必须回到 REPL 使用 `/archive`。
 
-<a id="model-profiles"></a>
+<a id="model-providers"></a>
 
 ## `/provider`、`/model` 与 `/preferences`
-- `/provider` 选择供应商对应的原生预设，`/preferences` 打开本地设置页。
-- `/model <model-id>` 修改当前预设的 `model`。没有选择预设时修改根配置。单独输入 `/model` 后可按 Esc 取消。
-- 进程级 `-m` 和 `-c` 覆盖只影响本次运行。可用 `-c 'profile="work"'` 指定命名预设。
+- `/provider` 切换供应商，`/preferences` 打开本地设置页。编辑未启用的供应商时，当前模型保持不变。
+- `/model <model-id>` 修改当前模型。单独输入 `/model` 后可按 Esc 取消。
+- 进程级 `-m` 和 `-c` 覆盖只影响本次运行。切换时不会记住这些临时值。
 
-`config.toml` 中的 `profile` 选择一组模型、供应商和推理强度。多个预设可以共用一个供应商。
+将 `model_provider`、`model`、`model_reasoning_effort` 放在 `config.toml` 首个表头之前。供应商表保存连接信息和各模型的能力。
 
 ```toml
-profile = "work"
+model_provider = "openai-main"
+model = "gpt-5.2"
 model_reasoning_effort = "high"
-model_auto_compact_token_limit = 90000
-
-[profiles]
-work = { model_provider = "openai-main", model = "gpt-5.2" }
-quick = { model_provider = "openai-main", model = "gpt-5.2", model_reasoning_effort = "low" }
 
 [model_providers.openai-main]
 name = "OpenAI Main"
@@ -261,10 +257,17 @@ wire_api = "responses"
 base_url = "https://api.openai.com/v1"
 experimental_bearer_token = "替换为实际密钥"
 models."gpt-5.2" = { context_window = 128000, image_input = true, apply_patch = true }
+
+[model_providers.local]
+name = "Local"
+wire_api = "chat"
+base_url = "http://127.0.0.1:11434/v1"
+models."local-model" = { context_window = 32768 }
 ```
 
-保存时，命名预设集中在 `[profiles]` 中，每个模型的能力紧跟所属供应商的连接信息。
-手写子表内有注释时会保留原表。预设默认继承全局推理强度，使用 `/effort` 或设置页恢复全局值时会移除该预设的覆盖值。
+保存或切换时，Pika 将各供应商的模型和推理强度记在本机状态目录的 `provider-selections.json`。记忆按供应商 ID 区分，不含地址和密钥。删除供应商也会清除其记忆。
+
+切换时会把目标选择写入根字段。若新供应商尚无记忆且只声明了一个模型，首次切换时采用该模型。若未声明模型或声明了多个模型，请先在 `/preferences` 中指定要使用的模型。
 
 `wire_api` 可选 `responses`、`chat`、`anthropic`。密钥直接保存在用户配置中，免密端点可省略该字段。
 窗口、图片输入和补丁能力按模型完整名称生效，未填写时沿用内核默认值。
@@ -275,7 +278,7 @@ models."gpt-5.2" = { context_window = 128000, image_input = true, apply_patch = 
 
 ## `/effort`
 - `/effort`：打开二级菜单设置推理强度，可选 `none / minimal / low / medium / high / xhigh`
-- 写入目标是当前预设或根配置的 `model_reasoning_effort`
+- 写入根级 `model_reasoning_effort`
 - 保存后从下一轮生效，正在执行的轮次保持原设置。使用 `chat` 时，内核通过请求中的 `reasoning_effort` 字段发送所选强度。可用档位取决于模型和服务商。
 
 ## `/permissions`

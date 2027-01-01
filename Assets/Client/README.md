@@ -103,7 +103,7 @@ models."local-model" = { apply_patch = true }
 
 `wire_api` 支持 `responses`、`chat` 和 `anthropic`。需要鉴权时在供应商表内直接填写
 `experimental_bearer_token`。密钥以明文保存在用户配置中，请限制文件访问权限并避免分享配置。
-用 `pika doctor` 检查配置路径及缺失字段。多个模型可使用 [Eidos 模型预设](docs/interactive-mode.md#model-profiles)。
+用 `pika doctor` 检查配置路径及缺失字段。[切换供应商](docs/interactive-mode.md#model-providers)时，Pika 在本机记住各自的模型和推理强度。
 每个模型的 `context_window` 和根配置中的 `model_auto_compact_token_limit` 以 token 为单位。
 交互模式可使用 `/preferences` 打开配置页面，或通过 `/provider`、`/model`、`/effort` 分别调整模型和推理强度。
 变更在下一轮生效。源码运行可用 `python main.py` 复用本机内核。首次准备内核 时，按[维护者指南](docs/maintainer-guide.md)执行 `python build.py` 即可同时生成本地应用。
