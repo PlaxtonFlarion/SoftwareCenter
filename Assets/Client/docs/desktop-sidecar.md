@@ -69,7 +69,7 @@ nodeRepl.write(view.nodes.filter(node => node.actions.length));
 
 Sky 独立管理驱动的启动、协议握手、输入校验和回收。接口定义在 Sky 的
 [驱动契约](https://github.com/PlaxtonFlarion/Sky/blob/main/drivers/computer/contract.py)。
-宿主发布时校验同一提交的 Swift 和 JavaScript 绑定、驱动自检、平台签名与归档内容。
+在固定版本的 Sky 工作树执行 `python drivers/computer/contract.py mcp <宿主根目录> --write` 更新审批请求绑定。构建时检查生成文件一致性。宿主负责审批策略，动作参数、截图像素和操作结果由 Sky 统一处理。
 
 ## 构建与验证
 
