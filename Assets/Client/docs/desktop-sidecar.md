@@ -41,8 +41,8 @@ computer = true
 Sky 按需启动本机可用的 Chromium 系浏览器，使用临时配置，不接管个人登录态。
 使用 `await tab.url()` 和 `await tab.title()` 核验返回的标签页。重置、断开或本轮结束时释放隔离窗口。
 
-运行库必须声明 `sky_mcp.browser = "tabs-v2"`。浏览器与主屏脚本均禁用直接网络访问和导入，
-网站访问另行授权。每次调用最多 8 个浏览器步骤，列举标签不计步。
+运行库必须声明 `sky_mcp.browser = "tabs-v2"` 和 `sky_mcp.turn = "device-v1"`。浏览器与主屏脚本均禁用直接网络访问和导入，
+网站访问另行授权。每轮浏览器与桌面合计最多 8 步，含隐式观察和重试。列举标签不计步，重置不返还额度。`browser.open(url)` 包含新建标签和导航，共两步。
 用 `nodeRepl.write(value)` 输出。未打印时可返回本次动作记录和最新观察，投递成功仍须核实效果。
 
 有 `computer` 时可按准确的本机应用名执行 `const app = await computer.findApp(name)`。
