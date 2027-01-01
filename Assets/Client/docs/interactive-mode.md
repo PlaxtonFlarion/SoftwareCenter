@@ -248,24 +248,23 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 
 ```toml
 profile = "work"
+model_reasoning_effort = "high"
 model_auto_compact_token_limit = 90000
 
-[profiles.work]
-model_provider = "openai-main"
-model = "gpt-5.2"
-model_reasoning_effort = "high"
+[profiles]
+work = { model_provider = "openai-main", model = "gpt-5.2" }
+quick = { model_provider = "openai-main", model = "gpt-5.2", model_reasoning_effort = "low" }
 
 [model_providers.openai-main]
 name = "OpenAI Main"
 wire_api = "responses"
 base_url = "https://api.openai.com/v1"
 experimental_bearer_token = "替换为实际密钥"
-
-[model_providers.openai-main.models."gpt-5.2"]
-context_window = 128000
-image_input = true
-apply_patch = true
+models."gpt-5.2" = { context_window = 128000, image_input = true, apply_patch = true }
 ```
+
+保存时，命名预设集中在 `[profiles]` 中，每个模型的能力紧跟所属供应商的连接信息。
+手写子表内有注释时会保留原表。预设默认继承全局推理强度，使用 `/effort` 或设置页恢复全局值时会移除该预设的覆盖值。
 
 `wire_api` 可选 `responses`、`chat`、`anthropic`。密钥直接保存在用户配置中，免密端点可省略该字段。
 窗口、图片输入和补丁能力按模型完整名称生效，未填写时沿用内核默认值。

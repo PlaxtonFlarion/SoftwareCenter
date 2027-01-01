@@ -98,9 +98,7 @@ model_reasoning_effort = "medium"
 name = "Local"
 wire_api = "chat"
 base_url = "http://127.0.0.1:11434/v1"
-
-[model_providers.local.models."local-model"]
-apply_patch = true
+models."local-model" = { apply_patch = true }
 ```
 
 `wire_api` 支持 `responses`、`chat` 和 `anthropic`。需要鉴权时在供应商表内直接填写
