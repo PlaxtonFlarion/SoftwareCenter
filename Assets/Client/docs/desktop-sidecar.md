@@ -21,22 +21,19 @@ computer = true
 内置运行库把实际动作交给客户端核验。客户端决定是否显示授权菜单，驱动仍会检查目标、系统权限和观察结果。按数字键或选中后按 Enter 即提交，按 Esc 取消。外接 MCP 服务仍按各自配置审批。
 
 - 默认的 `Allow` 只运行当前脚本。选 `Allow scripts for this turn` 可在当前任务中继续运行其他脚本，脚本可能联网。
-- 选 `Allow scripts and window listing for this turn` 还会允许查找应用、获取窗口标题、位置和进程，无须每次列窗都确认。
-- 选 `Allow scripts and computer use for this turn` 会授权本轮脚本、列窗、读取和截图，并允许操作首个使用的窗口。之后激活该窗口、点按普通控件和复查不再重复询问。也可以先只允许脚本，在看到具体窗口后再决定是否允许读取、截图或控制。
-- 窗口授权不转移到同名窗口。选项中带有 `all windows of this running app` 时，可分别授权读取、截图或控制该应用实例的所有窗口。应用重启后需要重新确认。启动应用始终单独确认。
+- 受限桌面脚本由客户端逐步核验，普通观察和明确的低风险控件操作无需菜单确认。脚本不能联网、导入模块或访问浏览器会话。
 - 启动隔离浏览器后，可以只允许访问站点一次，也可以选择 `Allow this site for this turn`。协议、主机或端口变化都要重新确认。上传、下载和运行页面脚本每次都要另行确认。
 - 按坐标点击、拖动、直接键入和可能提交、付款、删除或外发的操作需要单独确认。控件名称只能辅助判断风险，请在授权前核对脚本和目标。
 - Read Only 不允许桌面输入、启动应用、浏览器上传下载或运行页面脚本。Full Access 可自动通过普通操作，需要独立确认的动作在禁止询问时会被拒绝。未启用完整访问且禁止询问时，不自动放行脚本。
 - 每次授权最多等待 90 秒。选择 `Deny`、按 Esc 或超时会停止本轮执行，不重放已经投递的操作。
 
-本轮指一次用户请求及其后续工具调用。新请求、断开或 `js_reset` 后重新授权。`computer.reset()` 会清除应用、窗口和列举授权，保留本轮脚本及站点选择。
+本轮指一次用户请求及其后续工具调用。新请求、断开或 `js_reset` 后清空桌面引用和变量。
 
 ## JS 用法与 skill 指引
 
 向模型描述目标、允许操作的应用和预期结果。内核按需加载
 `computer-use` 技能中的操作指引。
-工具目录由内核发现，桌面操作在 `cua_repl.js` 内进行。首次单独执行 `await cua.getState()`，
-检查 `surfaces`。`connected` 只表示当前连接，首次连接前为空是正常现象。
+工具目录由内核发现，桌面操作在 `cua_repl.js` 内进行。按工具声明直接执行操作。
 
 有 `browser` 时，`await browser.newTab()` 可打开空白页，`await browser.open(url)` 可打开指定网页。
 Sky 按需启动本机可用的 Chromium 系浏览器，使用临时配置，不接管个人登录态。
@@ -45,25 +42,17 @@ Sky 按需启动本机可用的 Chromium 系浏览器，使用临时配置，不
 有 `computer` 时可按准确的本机应用名执行 `const app = await computer.findApp(name)`。
 仅唯一匹配时调用 `await app.launch()`。已经运行的应用会尝试切到前台，结果中的
 `effect` 为 `confirmed` 才表示已核实激活。应用查找和启动不需要读取其他窗口。
-若需操作现有窗口，再请求列窗。
+主屏幕默认按需连接。已知目标可以在同一段 JS 中观察和操作。
 
 ```js
-const windows = await computer.listWindows();
-nodeRepl.write(windows);
+const view = await computer.observe();
+const button = await view.getByRole("button", {name:"详情"});
+nodeRepl.write(await button.click());
 ```
 
-核对窗口标题及应用身份后，将下例的 `i` 替换为唯一匹配项的索引。
-
-```js
-const target = computer.window(windows[i].ref);
-const view = await target.observe({screenshot:true});
-nodeRepl.write(view.nodes.filter(node => node.actions.length));
-```
-
-截图会直接返回给模型。每次调用最多一张图片和八个桌面动作。优先使用唯一可操作控件，
-输入前核对焦点，避免采集敏感信息。每次输入消耗当前观察，投递后重新检查界面。
+需要看图时使用 `await computer.observe({screenshot:true})`。按本次截图的像素坐标操作，输入后重新观察。
 拒绝授权、Esc、窗口变化、连接中断或结果不明时停止操作。不能自动重放输入。
-同轮内可复用变量，换轮或重置后重新列窗。桌面引用和驱动进程不进入 Python 宿主。
+同轮内可复用变量，换轮或重置后重新观察。桌面引用和驱动进程不进入 Python 宿主。
 
 ## 私有 IPC v1
 
