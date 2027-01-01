@@ -55,6 +55,8 @@ const button = await view.getByRole("button", {name:"详情"});
 nodeRepl.write(await button.click());
 ```
 
+选择 `/permissions` 中的 `Approve for me` 后，Sky 把脚本和普通桌面输入逐项交给 Eidos 同步审核。主屏只读观察沿用当前授权。敏感操作和跨浏览器、桌面的变量共享仍需本人确认。审核结果只对原轮次、脚本、目标和动作生效，拒绝、超时或撤权后停止。需要支持严格审核的 Sky 运行库。
+
 需要看图时使用 `await computer.observe({screenshot:true})`。按本次截图的像素坐标操作，输入后重新观察。
 拒绝授权、Esc、窗口变化、连接中断或结果不明时停止操作。不能自动重放输入。
 同轮内可复用变量，换轮或重置后重新观察。桌面引用和驱动进程不进入 Python 宿主。
