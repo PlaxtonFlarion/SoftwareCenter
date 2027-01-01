@@ -39,9 +39,7 @@
 
 ### 安装入口
 
-运行 `pika` 或 `pika resume` 时，终端会检查登录状态。未登录时选择浏览器或设备码登录。登录使用 Preferences → Service 中的域名，留空时使用内置服务。
-
-首次登录后默认在本地执行，需要安装匹配的内核并配置[模型服务](#本地执行)。使用托管内核时，在终端输入 [`/env`](docs/interactive-mode.md#执行环境)，选择 **Cloud**。云端模型由服务器配置，终端无需填写 API Key 或安装客户端证书。
+运行 `pika` 开始本地会话，或用 `pika resume` 恢复历史。首次使用请安装匹配的内核并配置[模型服务](#本地执行)。
 
 可以从正式发布渠道安装；使用 npm 时执行 `npm install -g @popkita/pika`。安装后确认命令可用：
 
@@ -87,7 +85,7 @@ pika exec "概述当前项目的目录结构和主要入口"
 
 ### 本地执行
 
-CLI、TUI 和 stdio MCP 共用本机 Eidos 执行内核。运行任务无需 AppServer 账户。
+CLI、TUI 和 stdio MCP 共用本机 Eidos 执行内核，启动无需登录。
 使用本地模型时，先启动兼容的模型服务。下面的示例使用回环地址和 Chat Completions 接口。
 请将模型名改成服务实际提供的名称。
 
@@ -160,8 +158,6 @@ CLI / TUI / stdio MCP
 <a id="external-mcp"></a>
 ## ⭐️ 外接 MCP
 
-可选的 [Perf Engine 与 Cloud Sandbox](docs/cloud.md#云工具) 由 Eidos 直连，默认关闭。
-
 外部 MCP 可以通过 `pika mcp add` 管理，也可以写入 `~/.pika/config.toml`：
 
 ```toml
@@ -200,7 +196,7 @@ codex mcp add local-agent -- pika mcp-server
 <a id="interactive-mode"></a>
 ## ⭐️ 交互模式
 
-启动 `pika` 进入交互模式。常用入口包括 `/env`、`/new`、`/resume`、`/review`、`/permissions`、`/preferences`、`/tools`、`/mcp`、`/helix-link` 和 `/quit`。完整 slash 命令及运行中行为见[交互模式文档](docs/interactive-mode.md)。
+启动 `pika` 进入交互模式。常用入口包括 `/new`、`/resume`、`/review`、`/permissions`、`/preferences`、`/tools`、`/mcp`、`/helix-link` 和 `/quit`。完整 slash 命令及运行中行为见[交互模式文档](docs/interactive-mode.md)。
 
 <a id="architecture"></a>
 ## ⭐️ 项目架构

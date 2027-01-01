@@ -116,14 +116,6 @@
       "summary": "查阅摘要、JWT、RSA 与 AES 工具的用法，区分数据准备、签名和加解密步骤。"
     },
     {
-      "source": "docs/playbook.load.md",
-      "target": "playbook.load.md",
-      "section": "使用指南",
-      "label": "云端压测与任务收束",
-      "category": "性能与安全",
-      "summary": "组织云端分布式压测，跟踪异步任务，并在结束时核对执行结果。"
-    },
-    {
       "source": "docs/playbook.device.md",
       "target": "playbook.device.md",
       "section": "工具与集成",
@@ -146,14 +138,6 @@
       "label": "Monkey 扰动",
       "category": "执行与取证",
       "summary": "配置随机扰动任务，理解执行参数、停止条件与返回结果。"
-    },
-    {
-      "source": "docs/cloud.md",
-      "target": "cloud.md",
-      "section": "使用指南",
-      "label": "MCP 云工具",
-      "category": "入门与入口",
-      "summary": "为本地会话接入云端压测和云沙箱。"
     },
     {
       "source": "docs/playbook.media.md",

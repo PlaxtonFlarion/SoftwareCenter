@@ -4,7 +4,7 @@
 
 ## 先判断是不是这页的范围
 
-适用于接口验证、流式响应检查和批量请求。动态参数见[模板能力](playbook.template.md)，签名与加解密见[安全工具](playbook.security.md)，多虚拟用户的云端负载测试见[云端压测](playbook.load.md)。
+适用于接口验证、流式响应检查和批量请求。动态参数见[模板能力](playbook.template.md)，签名与加解密见[安全工具](playbook.security.md)。
 
 ## 怎么读这页
 先完成一个单请求，再扩展到批量。可以在已连接的对话中描述：

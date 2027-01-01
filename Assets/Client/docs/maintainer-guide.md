@@ -60,11 +60,9 @@
 宿主自带 `protocol/eidos/` 客户端，无需安装 Eidos Python SDK。内核协议变化时，在客户端仓库执行 `python tools/eidos_schema.py ../Eidos | cmp - protocol/schema/eidos.py` 核对模型。确认差异后用脚本的标准输出更新该文件。
 开发路径只用于运行，发行构建需要平台目录内的文件。缺少原生程序时，安装集成测试会跳过，不能据此判断实机验收通过。
 
-本地进程通过 stdio 通信。交互终端启动时检查登录，[`/env`](interactive-mode.md#执行环境) 切换执行位置时复用同一服务的授权。云端使用 HTTPS 授权和 WSS 连接，客户端不转发本地启动参数或模型密钥。可用 `EIDOS_HOME` 指定独立且持久的内核状态目录，默认使用客户端状态根下的 `kernel/`。
+交互终端和非交互入口都通过 stdio 连接本机内核。可用 `EIDOS_HOME` 指定独立且持久的内核状态目录，默认使用客户端状态根下的 `kernel/`。
 
-浏览器和设备码授权前会请求 `GET /.well-known/oauth-authorization-server`。部署时需确保终端网关公开提供该文档，签发方、授权页、设备码与换票端点都使用所配置的 HTTPS 来源，支持 `eidos.connect` 和 S256。仅配置业务 API 的域名不能完成终端授权。
-
-远端无需匹配本地安装版本。首次连接和重连都要求服务端支持的协议范围包含 `KERNEL_PROTOCOL_VERSION`，并确认操作所需的能力已启用。对话与命令执行要求审批能力，交互式提问还要求用户输入能力。本地与云端均关闭宿主动态工具回调。条件不满足时停止初始化。
+启动时核验安装版本，确认协议范围包含 `KERNEL_PROTOCOL_VERSION`，并核对当前操作所需的能力。对话与命令执行要求审批能力，交互式提问还要求用户输入能力。禁用宿主动态工具回调。条件不满足时停止初始化。
 没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
 Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
@@ -214,7 +212,7 @@ python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test
 
 - Chat Completions 推理强度和补丁审批中断需要包含 Eidos `bfe4a40e` 修复的交付包。请核对清单中的 `revision`，同一版本号可能对应不同构建。运行 `test_chat_effort_changes_after_interrupting_patch_approval` 可验证请求中的强度变化、文件终态与中断顺序，以及下一轮能否继续。
 - Chat Completions 工具调用后的推理字段回传需要包含 Eidos `5eec626b` 修复的内核。运行 `test_chat_continues_after_parallel_commands_with_private_reasoning` 可验证同一条回复的正文、推理字段与并行工具调用一起回传，且推理正文不进入转录。
-- `exec`、交互会话与 stdio MCP 通过 EidosClient 提交轮次。普通本地执行和只读审查无需云端服务。
+- `exec`、交互会话与 stdio MCP 通过 EidosClient 提交轮次。
 - 通过 `--helix` 或 `/helix-link` 显式接入本地工具服务。`/helix-mode` 切换授权范围，下一轮由 Eidos 使用新的凭据连接。
 - 宿主首次使用时在用户默认状态根的 `tool-service/signing.key` 创建私有密钥。同一用户的客户端可复用已验证的服务，工作区无法改写密钥路径。
 - 更新前用旧客户端停止旧服务。新客户端拒绝接管旧版或身份不明的端口占用者。新服务停止时由宿主向已验证的实例发送签名请求。
@@ -245,12 +243,10 @@ python -m pytest -p tools.eidos_ci --require-eidos -q -rs tests/integration/test
 - `ARCHITECTURE.md`：客户端内部职责、状态所有权和生命周期
 - `docs/README.md`：长文档索引，由 `website/docs/docs_manifest.json` 生成
 - `docs/playbook.api.md`：接口约定与协议说明
-- `docs/playbook.load.md`：云端压测、异步任务与结果收束边界
 - `docs/playbook.media.md`：媒体命令与链路
 - `docs/playbook.performance.md`：性能案例与典型跑法
 - `docs/interactive-mode.md`：全部 REPL slash 命令、会话管理和输入约束的权威参考
 - `docs/cli-usage.md`：全部 CLI 命令、选项和组合规则的权威参考
-- [MCP 云工具](cloud.md) 覆盖可选云端压测和云沙箱的接入方式。
 - `docs/architecture.md`：产品背景、使用入口、可选能力和生态介绍，不定义架构事实
 - `website/docs/src/`：Astro + Starlight 展示组件、样式与站点入口页
 - `website/docs/docs_manifest.json`：官网生成层的正文清单与专题摘要
