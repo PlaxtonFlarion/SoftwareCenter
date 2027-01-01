@@ -53,7 +53,7 @@ pika [OPTIONS] <COMMAND> [ARGS]
 ```powershell
 pika -p work exec "检查当前项目"
 pika exec "检查当前项目" -p work
-pika exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort="high"'
+pika exec "检查当前项目" -c 'model_reasoning_effort="high"'
 ```
 
 | 选项 | 说明 |
@@ -77,13 +77,15 @@ pika exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort=
 本地模式下，可在用户配置中引用已有的 `model_providers` 名称。以下示例的两个名称需替换为实际配置名，按需保留对应行。
 
 ```toml
+web_search = "cached"
+
 [services]
 search = "search-provider"
-web_search = "cached"
 images = "image-provider"
+image_model = "image-model"
 ```
 
-搜索服务需要兼容 Eidos 的搜索接口，`web_search` 可选 `cached`、`live` 或 `disabled`。生图服务需要配置模型名。各服务使用自己的 `base_url` 和可选的 `api_key`。工具是否可用还取决于当前模型协议是否支持命名空间工具。生成成功后，界面显示文件名，完整记录保留内核返回的路径或文件标识。
+搜索服务需要兼容 Eidos 的搜索接口，`web_search` 可选 `cached`、`live` 或 `disabled`。生图服务需要配置模型名。各服务使用自己的 `base_url` 和可选的 `experimental_bearer_token`。工具是否可用还取决于当前模型协议是否支持命名空间工具。生成成功后，界面显示文件名，完整记录保留内核返回的路径或文件标识。
 
 ## 本地工具
 
@@ -406,7 +408,7 @@ stdio 服务必须使用非交互启动命令，例如 `npx -y @playwright/mcp`�
 ### 工具可见性与审批
 
 客户端每轮检查配置，Eidos 在同一会话内复用连接并管理发现与调用。查看工具目录请用 `/tools`，查看最近的服务状态请用 `/mcp`。关闭的服务不会触发 OAuth 参数检查。临时启用时会重新检查，当前内核不支持自定义 `oauth.client_metadata_url`。
-`responses` 使用命名空间工具。`chat_completions` 和 `messages` 由内核将直接可见的 MCP 工具映射为普通函数。过滤和审批仍按原始服务名与工具名配置，延迟加载的工具不会因此直接可见。
+`responses` 使用命名空间工具。`chat` 和 `anthropic` 由内核将直接可见的 MCP 工具映射为普通函数。过滤和审批仍按原始服务名与工具名配置，延迟加载的工具不会因此直接可见。
 旧配置中的 `optional_startup_wait_sec` 会触发停用提示，可直接删除。
 
 需要审批时，交互界面显示服务、工具和参数。默认只允许当次调用。内核提供会话或长期授权选项时，可以显式选择，由 Eidos 记住决定。非交互运行不会自动同意审批请求。普通输入表单只能在对应轮次内回答。URL 类型的交互请求会被拒绝。

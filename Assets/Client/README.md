@@ -90,22 +90,23 @@ CLI、TUI 和 stdio MCP 共用本机 Eidos 执行内核，启动无需登录。
 请将模型名改成服务实际提供的名称。
 
 ```toml
+model = "local-model"
 model_provider = "local"
+model_reasoning_effort = "medium"
 
 [model_providers.local]
-name = "local"
-kind = "openai"
-model = "local-model"
-route = "chat_completions"
-api_key = ""
+name = "Local"
+wire_api = "chat"
 base_url = "http://127.0.0.1:11434/v1"
+
+[model_providers.local.models."local-model"]
+apply_patch = true
 ```
 
-还支持 `responses` 和 `messages`。配置外部地址后，输入将直接发给指定模型服务。
-用 `pika doctor` 检查当前加载的配置路径及缺失字段。切换 `model_provider` 时，确保对应的
-`[model_providers.<名称>]` 包含 `model` 和 `base_url`。需要鉴权的服务在同一段填写 `api_key`。
-可选的 `model_context_window` 和 `model_auto_compact_token_limit` 分别指定模型窗口和自动压缩阈值。
-请按模型服务实际支持的容量填写，内核还会为输出预留空间。
+`wire_api` 支持 `responses`、`chat` 和 `anthropic`。需要鉴权时在供应商表内直接填写
+`experimental_bearer_token`。密钥以明文保存在用户配置中，请限制文件访问权限并避免分享配置。
+用 `pika doctor` 检查配置路径及缺失字段。多个模型可使用 [Eidos 模型预设](docs/interactive-mode.md#model-profiles)。
+每个模型的 `context_window` 和根配置中的 `model_auto_compact_token_limit` 以 token 为单位。
 交互模式可使用 `/preferences` 打开配置页面，或通过 `/provider`、`/model`、`/effort` 分别调整模型和推理强度。
 变更在下一轮生效。源码运行可用 `python main.py` 复用本机内核。首次准备内核 时，按[维护者指南](docs/maintainer-guide.md)执行 `python build.py` 即可同时生成本地应用。
 本地会话数据默认保存在状态目录的 `kernel/` 下。切换状态目录会切换可访问的历史和操作回执。
@@ -180,7 +181,7 @@ pika help mcp add
 pika mcp list
 ```
 
-`responses`、`chat_completions` 和 `messages` 均可调用直接可见的外接 MCP 工具。内核负责模型协议转换，配置和审批仍使用原始服务名与工具名。
+`responses`、`chat` 和 `anthropic` 均可调用直接可见的外接 MCP 工具。内核负责模型协议转换，配置和审批仍使用原始服务名与工具名。
 
 远端登录使用 `pika mcp login <name>`。在无浏览器的终端加 `--manual`，按提示隐藏粘贴回调地址。`pika mcp logout <name>` 清除内核保存的本地凭据。
 参阅 [CLI OAuth 登录](docs/cli-usage.md#oauth-浏览器登录) 和 [OAuth 验收指南](docs/mcp-oauth-acceptance.md)。

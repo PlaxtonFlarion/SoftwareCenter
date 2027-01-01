@@ -237,49 +237,47 @@ Ctrl+Z 不属于可配置编辑动作：Unix 上由终端 adapter 在 UI 分派�
 - `/fork` 通过 Eidos 的 `thread/fork` 创建独立线程，保留分支边界前的上下文和工具记录。界面复制对应的用户和助手消息，切换到新的 `cid / sid`。只有尚未绑定内核线程的历史会话才在首次发送时导入本地消息。
 - 在 Resume picker 中归档其他会话不需要退出；当前会话必须回到 REPL 使用 `/archive`。
 
-## `/provider`、`/model` 与 `/preferences`
-- `/provider`：打开二级选单，动态加载本地 `config.toml` 中的 Provider Profile
-- Provider 选择写入本地 `config.toml` 的顶层 `model_provider`
-- `/model <model-id>`：更新当前 Provider Profile 的模型 ID
-- 输入 `/model` 并按 Enter 后，输入框会等待模型 ID。尚未输入 ID 时按 Esc 可取消，再输入其他命令不会修改模型。
-- 模型写入目标是 `model_providers.<profile-id>.model`
-- 写入成功后会刷新当前进程中的偏好缓存；REPL 每轮请求前也会重新读取配置，所以下一轮模型请求会使用新模型
-- 正在进行中的一轮不会中途切换模型；需要等下一轮输入
-- `/preferences`：打开本地配置页面，通过短卡片和编辑弹窗维护多个 Provider Profile
+<a id="model-profiles"></a>
 
-`config.toml` 使用独立 Profile 配置：
+## `/provider`、`/model` 与 `/preferences`
+- `/provider` 选择供应商对应的原生预设，`/preferences` 打开本地设置页。
+- `/model <model-id>` 修改当前预设的 `model`。没有选择预设时修改根配置。单独输入 `/model` 后可按 Esc 取消。
+- 进程级 `-m` 和 `-c` 覆盖只影响本次运行。可用 `-c 'profile="work"'` 指定命名预设。
+
+`config.toml` 中的 `profile` 选择一组模型、供应商和推理强度。多个预设可以共用一个供应商。
 
 ```toml
+profile = "work"
+model_auto_compact_token_limit = 90000
+
+[profiles.work]
 model_provider = "openai-main"
+model = "gpt-5.2"
+model_reasoning_effort = "high"
 
 [model_providers.openai-main]
-name = "openai-main"
-kind = "openai"
-model = "gpt-5.2"
-route = "responses"
-reasoning_effort = "high"
-model_context_window = 128000
-model_auto_compact_token_limit = 90000
-api_key = "..."
-base_url = ""
+name = "OpenAI Main"
+wire_api = "responses"
+base_url = "https://api.openai.com/v1"
+experimental_bearer_token = "替换为实际密钥"
+
+[model_providers.openai-main.models."gpt-5.2"]
+context_window = 128000
+image_input = true
+apply_patch = true
 ```
 
-`model_context_window` 和 `model_auto_compact_token_limit` 的单位是 token；上面的数字是配置示例，
-应按实际模型与接入服务的容量填写，也可在 `/preferences` 的 Provider 编辑页设置。
-每次执行时会冻结当轮配置。对配置了服务地址的自定义模型，客户端将窗口和自动压缩阈值传给
-Eidos，未填写的参数沿用内核的模型配置与默认规则。Eidos 根据上下文预算决定何时自动压缩。
-
-对设置了 `base_url` 的模型，可在同一配置段或 `/preferences` 的 Provider → Capacity 中声明能力。
-
-- `apply_patch` 默认开启。Responses 使用原生补丁工具，Chat Completions 和 Messages 使用普通函数。服务不支持时可设为 `false`。
-- `image_input` 省略时沿用协议默认值。Responses 参考模型目录，Chat Completions 和 Messages 默认关闭。确认模型能接收图片后，可设为 `true`。
+`wire_api` 可选 `responses`、`chat`、`anthropic`。密钥直接保存在用户配置中，免密端点可省略该字段。
+窗口、图片输入和补丁能力按模型完整名称生效，未填写时沿用内核默认值。
+全局自动压缩阈值和上下文窗口以 token 为单位，阈值须小于窗口。
+`/preferences` 的 Capacity 可编辑这些选项。
 
 切换模型或更改能力后，客户端会在下一轮用新配置恢复原会话。工具仍受功能开关、权限和审批策略约束。
 
 ## `/effort`
-- `/effort`：打开二级菜单设置推理强度，可选 `low / medium / high / xhigh`
-- 写入目标是当前 `model_providers.<profile-id>.reasoning_effort`
-- 保存后从下一轮生效，正在执行的轮次保持原设置。使用 `chat_completions` 时，内核通过请求中的 `reasoning_effort` 字段发送所选强度。可用档位取决于模型和服务商。
+- `/effort`：打开二级菜单设置推理强度，可选 `none / minimal / low / medium / high / xhigh`
+- 写入目标是当前预设或根配置的 `model_reasoning_effort`
+- 保存后从下一轮生效，正在执行的轮次保持原设置。使用 `chat` 时，内核通过请求中的 `reasoning_effort` 字段发送所选强度。可用档位取决于模型和服务商。
 
 ## `/permissions`
 - 多个请求同时等待时，按 Tab 暂缓当前审批并切到下一项。切换不会作出决定，可通过 `tui.keymap.approval.next_request` 改键。直属子线程的请求会显示来源。

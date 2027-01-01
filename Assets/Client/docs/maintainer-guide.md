@@ -63,7 +63,7 @@
 交互终端和非交互入口都通过 stdio 连接本机内核。可用 `EIDOS_HOME` 指定独立且持久的内核状态目录，默认使用客户端状态根下的 `kernel/`。
 
 启动时核验安装版本，确认协议范围包含 `KERNEL_PROTOCOL_VERSION`，并核对当前操作所需的能力。对话与命令执行要求审批能力，交互式提问还要求用户输入能力。禁用宿主动态工具回调。条件不满足时停止初始化。
-没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，使用 `AGENT_MODEL_KEY` 传递所需密钥。
+没有客户端模型地址时可以在该目录的 `config.toml` 显式选择模型服务，在相应的供应商表中填写 `experimental_bearer_token`。
 受限工作区命令复用 Eidos 的沙箱。构建只需内核及对应平台的辅助程序，无需另备沙箱目录。桌面自动化和工具服务保持独立安装。
 Windows 开发构建的 `eidos-server.exe`、`agent-command-runner.exe` 和 `agent-windows-sandbox-setup.exe` 应在同一目录。
 内核配置未指定 `windows.sandbox` 时，客户端选择受限令牌后端 `unelevated`。会话的读写权限和审批策略仍按每轮设置生效。
