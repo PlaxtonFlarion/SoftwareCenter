@@ -181,9 +181,9 @@ Server contract + protocol/schema + protocol/client
 可执行的 Zyra，客户端隐藏两个 JS 工具，脚本内的桌面 SDK 也随之停用。
 运行 `python -m pytest tests/integration/test_sky_mcp.py tests/infrastructure/sidecars/test_javascript_sidecar_bundle.py -q`
 验证启动声明、开关、安装校验和同名冲突。设置 `SKY_TEST_ROOT` 为本机 Sky 构建的
-`dist/cua_node` 绝对路径可用真实 MCP 服务验证握手、表单、同轮变量复用和迟到请求拒绝。
+`dist/cua_node` 绝对路径，将 `SKY_EXEC_SERVER` 设为配套内核 `agent-runtime-exec-server` 的绝对路径，可用真实 MCP 服务验证握手、表单、同轮变量复用和迟到请求拒绝。
 该用例使用模拟内核元数据。正式交付必须由 Zyra 验签，确认 `zyra verify sky --client pika`
-通过且清单含 `sky_mcp.profiles.standalone` 和 `sky_mcp.profiles.scoped`，并在交互终端验证授权与拒绝。
+通过且清单含 `sky_mcp.execution` 的 `worker`、`sandbox`、`driver`、`binding` 四项 V1 声明，并在交互终端验证授权与拒绝。
 
 若旧清单缺少 `sky_mcp`，先运行 `zyra check sky --client pika`，比较当前和最新的
 `manifestSha256`。同一版本号可对应不同构建。固定清单的安装器若只授权旧构建，需要用配套的

@@ -601,13 +601,14 @@ Responses 使用原始命名空间。Chat Completions 和 Messages 由内核把�
 制包与启动共同校验平台、清单、入口及 worker 摘要。清单 `sky_mcp` 必须声明
 `protocol: 1`、`authorization: "host-v1"`、`computer: "pixels-v1"` 和有序工具列表 `["js", "js_reset"]`。
 主屏幕还要求清单声明 `primary_desktop: true` 和 `computer_runtime: 1`。
-`profiles.standalone` 的入口与 `mcp_entry` 一致，`driver` 为整数 1。
-`profiles.scoped` 同样指向 `mcp_entry` 并声明 `main_session: true`。客户端以 standalone 配置启动这个公共入口，私有 worker 仅通过内部 IPC 接收获准执行的脚本。
+清单 `execution` 中的 `worker`、`sandbox`、`driver`、`binding` 均为整数 1。
+主会话将已核验内核目录中的 `agent-runtime-exec-server` 作为 `SKY_EXEC_SERVER`，通过 `node index.js --stdio` 启动 Sky。
+Sky 启动禁网沙箱中的脚本进程，并在沙箱外持有原生驱动和独立 Chromium。缺少沙箱时拒绝执行。
 旧包更新失败时停用相关能力并提示。
 连接名为 `cua_repl`，用户配置重名时报错。
 普通对话按 `features.js_repl` 注入连接。审查和用户 Shell 不加载这项能力。
 
-Eidos 负责启动、发现、调用、取消和传递 MCP 表单。主屏幕连接在同一轮复用受限脚本环境，禁止直接联网和加载模块。未启用主屏幕时，普通脚本可以单次批准，也可以授权到本轮结束。
+Eidos 负责启动、发现、调用、取消和传递 MCP 表单。同一连接在同一轮复用受限脚本环境，禁止直接联网和加载模块。未启用主屏幕时，普通脚本可以单次批准，也可以授权到本轮结束。
 模型可提交短标题，客户端按调用标识合并开始和完成事件。图片由内核直接交给模型，
 展示事件只投影文本。宿主不启动 worker、不枚举脚本工具、不提供 Python 嵌套调用。
 
@@ -621,7 +622,7 @@ Eidos 负责启动、发现、调用、取消和传递 MCP 表单。主屏幕连
 应用选择、系统权限请求和复查、窗口引用、输入核验、浏览器隔离与回收都由 Sky 管理。
 宿主通过 `SKY_AUTHORIZATION=host-v1` 接收内置连接的动作请求。`js` 和 `js_reset` 的外层工具配置仅允许进入该连接。
 桌面动作由 Sky 的 `mcp` 生成绑定校验，使用截图像素和 V1 操作提案。浏览器与桌面每轮合计最多 8 步。切换调用标识只重置提案序号，重建工作进程不返还额度。轮次结束时撤销授权、取消待决审批，使用过 Sky 的连接随轮次释放。应用名称保留内部空格，校验失败时不发起审批。宿主独立决定审批、缓存与撤销，只允许空的审批回执，不能代填驱动结果。
-宿主仅接受 `_meta["sky/authorization"]` 中 `profile` 为 `standalone` 的请求，并核验线程、轮次、调用顺序、工作进程代次与动作字段。
+宿主仅接受 `_meta["sky/authorization"]` 中的 V1 请求（`script`、`reset`、`operation`、`result` 及独立浏览器授权），并核验线程、轮次、调用顺序、工作进程代次与动作字段。
 缺失元数据、未知动作或异常载荷会中止当前授权，不进入普通 MCP 表单或持久化审批。
 主屏幕默认按需接入，直接调用 `computer.observe()`。宿主逐步检查动作，对敏感操作和跨桌面、浏览器共享脚本状态单独确认。显式选窗模式的窗口授权绑定运行实例 `appId` 与窗口标识。跨窗口复用需单独授权该应用实例。
 站点读取授权绑定完整 HTTP(S) 来源，不覆盖网页输入、上传、下载或页面脚本。
