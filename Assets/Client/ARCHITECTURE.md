@@ -601,7 +601,8 @@ Responses 使用原始命名空间。Chat Completions 和 Messages 由内核把�
 制包与启动共同校验平台、清单、入口及 worker 摘要。清单 `sky_mcp` 必须声明
 `protocol: 1`、`authorization: "host-v1"`、`computer: "pixels-v1"` 和有序工具列表 `["js", "js_reset"]`。
 主屏幕还要求清单声明 `primary_desktop: true` 和 `computer_runtime: 1`。
-清单 `execution` 中的 `worker`、`sandbox`、`driver`、`binding` 均为整数 1。
+清单 `execution` 中的 `worker`、`sandbox`、`driver`、`binding`、`atomic` 均为整数 1。
+脚本计时、截图来源和重置回执由 Sky 统一处理。浏览器 PNG 仅随 MCP 图像结果返回，主屏 JPEG 必须对应本次获准的截图请求。
 主会话将已核验内核目录中的 `agent-runtime-exec-server` 作为 `SKY_EXEC_SERVER`，通过 `node index.js --stdio` 启动 Sky。
 Sky 启动禁网沙箱中的脚本进程，并在沙箱外持有原生驱动和独立 Chromium。缺少沙箱时拒绝执行。
 旧包更新失败时停用相关能力并提示。
