@@ -70,7 +70,7 @@ pika exec "检查当前项目" -c 'model_providers.openai-main.reasoning_effort=
 
 ### 内核连接
 
-交互终端默认启动本地 Eidos。用 [`/env`](interactive-mode.md#执行环境) 选择 **Cloud**，通过浏览器或设备码授权。客户端自动获取和续期短期令牌，通过 WSS 连接托管内核。`pika` 和 `pika resume` 会记住选择，`pika exec` 和 `pika mcp-server` 仍在本机执行。
+`pika` 和 `pika resume` 启动时使用 Preferences → Service 中的域名检查登录，未配置时使用内置服务。需要登录时选择浏览器或设备码。首次登录后默认启动本地 Eidos，用 [`/env`](interactive-mode.md#执行环境) 选择 **Cloud** 可通过 WSS 连接托管内核。交互终端记住执行位置。`pika exec` 和 `pika mcp-server` 仍在本机执行，不弹出交互登录页。
 
 云端工作区由服务器提供。本机的 `-C`、模型覆盖、沙箱和审批配置不会改变云端内核策略。每个服务地址单独保存线程绑定和回执。已提交的任务遇到断线时，客户端尝试读取原线程核对结果。无法确认时保留待确认状态，避免重复执行。
 

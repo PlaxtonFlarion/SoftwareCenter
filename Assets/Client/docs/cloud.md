@@ -1,6 +1,6 @@
 # MCP 云工具
 
-如果要将整轮任务交给云端 Eidos 执行，请使用 [`/env` → Cloud](interactive-mode.md#执行环境)。本页的凭据和工具开关仅用于本地内核调用云工具。
+如果要将整轮任务交给云端 Eidos 执行，请使用 [`/env` → Cloud](interactive-mode.md#执行环境)。交互终端登录和 Cloud 连接读取 Preferences → Service 的域名，留空时使用内置服务。本页的凭据和工具开关仅用于本地内核调用云工具。
 
 本地 Eidos 通过 Streamable HTTP 直连已配置服务源的 `/mcp`，可选用 Perf Engine 和 Cloud Sandbox。
 工具组默认关闭。普通本地对话不需要配置云工具。
